@@ -44,7 +44,7 @@ export function ShareCardGenerator({ signals, zoneLabel = "Around This Street" }
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({
-          title: "Ghost Street — Hidden Echoes Nearby",
+          title: "Vanrah — The Wrong Coach — Hidden Echoes Nearby",
           text: shareText,
           url: shareUrl,
         });
@@ -93,8 +93,8 @@ export function ShareCardGenerator({ signals, zoneLabel = "Around This Street" }
     ctx.fill();
 
     ctx.fillStyle = "#8E9289";
-    ctx.font = "28px monospace";
-    ctx.fillText("GHOST STREET · ACOUSTIC ARCHIVE", 80, 110);
+    ctx.font = "26px monospace";
+    ctx.fillText("VANRAH — THE WRONG COACH", 80, 110);
     ctx.fillText(zoneLabel.toUpperCase(), 80, 155);
 
     ctx.fillStyle = "#EDEAE0";
@@ -152,7 +152,7 @@ export function ShareCardGenerator({ signals, zoneLabel = "Around This Street" }
         </svg>
 
         <p className="text-[11px] font-mono-tech uppercase tracking-[0.24em] text-[#8E9289]">
-          GHOST STREET · {zoneLabel}
+          VANRAH — THE WRONG COACH · {zoneLabel}
         </p>
 
         <h3 className="mt-4 font-editorial text-2xl sm:text-3xl tracking-tight text-[#EDEAE0]">

@@ -77,7 +77,7 @@ export function LoginPage() {
       <Card>
         <CardHeader>
           <Badge variant="muted" className="w-fit mb-2">Archive Access</Badge>
-          <CardTitle className="text-3xl">Log in to Ghost Street</CardTitle>
+          <CardTitle className="text-3xl">Log in to Vanrah</CardTitle>
           <CardDescription>
             Sign in to save discoveries, submit moderated voice capsules, and download backups.
           </CardDescription>
@@ -183,7 +183,7 @@ export function LoginPage() {
           )}
 
           <p className="text-center text-xs text-[#8E9289] pt-2">
-            New to Ghost Street?{" "}
+            New to Vanrah — The Wrong Coach?{" "}
             <Link to="/register" className="text-[#E5A93B] hover:underline">
               Create an account
             </Link>
@@ -238,7 +238,7 @@ export function RegisterPage() {
       <Card>
         <CardHeader>
           <Badge variant="rust" className="w-fit mb-2">Adults 18+ · India DPDP Ready</Badge>
-          <CardTitle className="text-3xl">Join Ghost Street</CardTitle>
+          <CardTitle className="text-3xl">Join Vanrah — The Wrong Coach</CardTitle>
           <CardDescription>
             We collect only the minimum needed for your capsules and discoveries—we never sell
             your location history.

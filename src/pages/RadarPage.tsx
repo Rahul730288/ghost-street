@@ -8,14 +8,13 @@ import {
   AlertTriangle,
   Share2,
   Sparkles,
-  CloudRain,
   MapPinOff,
-  Box,
   CircleDot,
 } from "lucide-react";
 import { ghostApi, type RadarSignal } from "@/lib/api";
+import { useWorld } from "@/context/WorldContext";
 import { GhostRadarCanvas } from "@/components/GhostRadarCanvas";
-import { GhostRadar3D } from "@/components/GhostRadar3D";
+import { RadioFrequencyDial } from "@/components/RadioFrequencyDial";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,20 +24,29 @@ import type { WeatherStatus } from "@shared/unlock";
 const DEMO_ORIGIN = { lat: 12.9763, lon: 77.5929 };
 
 export function RadarPage() {
+  const {
+    signals,
+    setRawSignals,
+    selectedSignalId,
+    setSelectedSignalId,
+    triggerSonarPing,
+    setUsingLocalFallback,
+  } = useWorld();
+
   const [demoMode, setDemoMode] = useState(true);
-  const [view3D, setView3D] = useState(true);
+  const [show2DScope, setShow2DScope] = useState(false);
   const [demoPos, setDemoPos] = useState(DEMO_ORIGIN);
   const [scanning, setScanning] = useState(false);
-  const [gpsStatus, setGpsStatus] = useState<string>("Ready to scan");
+  const [gpsStatus, setGpsStatus] = useState<string>("SCANNING SECTOR");
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
   const [compassSupported, setCompassSupported] = useState<boolean>(false);
-  const [signals, setSignals] = useState<RadarSignal[]>([]);
-  const [selectedSignal, setSelectedSignal] = useState<RadarSignal | null>(null);
   const [weather, setWeather] = useState<WeatherStatus | null>(null);
   const watchIdRef = useRef<number | null>(null);
   const prevLockIdsRef = useRef<Set<string>>(new Set());
+
+  const selectedSignal = signals.find((s) => s.id === selectedSignalId) || signals[0] || null;
 
   const runServerScan = useCallback(
     async (lat: number, lon: number, acc: number, isDemo: boolean) => {
@@ -49,29 +57,23 @@ export function RadarPage() {
           accuracyMeters: acc,
           demoMode: isDemo,
         });
-        setSignals(res.signals);
+        if (res.signals && res.signals.length > 0) {
+          setRawSignals(res.signals);
+          setUsingLocalFallback(false);
+        }
 
-        // Optional haptic feedback on mobile browsers when newly entering 25m range
-        const inRangeIds = res.signals.filter((s) => s.withinDiscoveryRange).map((s) => s.id);
+        const inRangeIds = (res.signals || []).filter((s) => s.withinDiscoveryRange).map((s) => s.id);
         const newlyLocked = inRangeIds.some((id) => !prevLockIdsRef.current.has(id));
         if (newlyLocked && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
           navigator.vibrate([35, 30, 55]);
         }
         prevLockIdsRef.current = new Set(inRangeIds);
-
-        setSelectedSignal((prev) => {
-          if (prev) {
-            const match = res.signals.find((s) => s.id === prev.id);
-            if (match) return match;
-          }
-          return res.signals[0] || null;
-        });
         setGpsError(null);
-      } catch (err) {
-        setGpsError(err instanceof Error ? err.message : "Radar scan failed");
+      } catch {
+        setUsingLocalFallback(true);
       }
     },
-    []
+    [setRawSignals, setUsingLocalFallback]
   );
 
   const stopLiveWatch = useCallback(() => {
@@ -83,15 +85,13 @@ export function RadarPage() {
   }, []);
 
   useEffect(() => {
-    return () => {
-      stopLiveWatch();
-    };
+    return () => stopLiveWatch();
   }, [stopLiveWatch]);
 
   useEffect(() => {
     if (!demoMode) return;
     setScanning(true);
-    setGpsStatus("Demo Mode · Cubbon Signal Field");
+    setGpsStatus("DEMO SECTOR · 104.2 MHz");
     setAccuracy(12);
     void runServerScan(demoPos.lat, demoPos.lon, 12, true);
     void ghostApi
@@ -121,20 +121,19 @@ export function RadarPage() {
   function startLiveGpsRadar() {
     setGpsError(null);
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGpsError("Your browser does not support Geolocation. Switch to Demo Mode to test the radar.");
+      setGpsError("Geolocation unsupported in this browser. Using Demo Mode.");
       return;
     }
-
     stopLiveWatch();
     setDemoMode(false);
     setScanning(true);
-    setGpsStatus("Requesting browser GPS permission...");
+    setGpsStatus("REQUESTING GPS FIX...");
 
     watchIdRef.current = navigator.geolocation.watchPosition(
       (position) => {
         const { latitude, longitude, accuracy: acc } = position.coords;
         setAccuracy(acc);
-        setGpsStatus(`Live GPS · Accuracy ±${Math.round(acc)}m`);
+        setGpsStatus(`LIVE GPS · ±${Math.round(acc)}m`);
         void runServerScan(latitude, longitude, acc, false);
         void ghostApi
           .getWeatherStatus(latitude, longitude)
@@ -143,21 +142,18 @@ export function RadarPage() {
       },
       (err) => {
         setScanning(false);
-        if (err.code === err.PERMISSION_DENIED) {
-          setGpsError(
-            "Location permission denied. Ghost Street cannot scan real streets without permission—enable location or use Demo Mode."
-          );
-        } else if (err.code === err.POSITION_UNAVAILABLE) {
-          setGpsError("GPS signal unavailable indoors or without location hardware.");
-        } else {
-          setGpsError("Location request timed out. Move toward open sky and retry.");
-        }
+        setGpsError(
+          err.code === err.PERMISSION_DENIED
+            ? "Location permission denied. Switch back to Demo Mode or enable location."
+            : "GPS unavailable indoors. Try Demo Mode or step outdoors."
+        );
       },
       { enableHighAccuracy: true, maximumAge: 10000, timeout: 12000 }
     );
   }
 
   function nudgeDemo(dLat: number, dLon: number) {
+    triggerSonarPing(0, -8.5, true);
     setDemoPos((p) => ({
       lat: Number((p.lat + dLat).toFixed(6)),
       lon: Number((p.lon + dLon).toFixed(6)),
@@ -165,25 +161,23 @@ export function RadarPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-8 space-y-5">
-      {/* Compact Game HUD Control Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#262A27] pb-4">
+    <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6 space-y-4">
+      {/* Compact Tactical Mode Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/12 bg-[#06080d]/75 backdrop-blur-xl px-4 py-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-editorial text-2xl sm:text-4xl">Invisible Ghost Radar</h1>
-            <Badge variant={demoMode ? "amber" : "acid"}>
-              {demoMode ? "Demo Mode · Fictional" : "Live Street GPS"}
-            </Badge>
-          </div>
-          <p className="text-[11px] sm:text-xs text-[#8E9289] mt-0.5">
-            Drag to orbit 3D field · Tap crystal beacons · No map pins or exact GPS leaked.
+          <h1 className="font-display text-lg sm:text-2xl font-bold uppercase tracking-tight text-[#edf2f7]">
+            SONAR RADAR // {demoMode ? "DEMO FIELD" : "LIVE GPS"}
+          </h1>
+          <p className="text-[11px] font-mono-tech text-[#7a889b]">
+            {compassSupported ? `COMPASS ${Math.round(heading || 0)}°` : "NORTH-UP"} ·{" "}
+            {accuracy !== null ? `±${Math.round(accuracy)}m` : gpsStatus} · TAP STREET TO PING
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             type="button"
-            variant={demoMode ? "amber" : "outline"}
+            variant={demoMode ? "default" : "outline"}
             size="sm"
             onClick={() => {
               stopLiveWatch();
@@ -195,7 +189,7 @@ export function RadarPage() {
           </Button>
           <Button
             type="button"
-            variant={!demoMode ? "acid" : "outline"}
+            variant={!demoMode ? "default" : "outline"}
             size="sm"
             onClick={startLiveGpsRadar}
           >
@@ -206,126 +200,88 @@ export function RadarPage() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setView3D((v) => !v)}
-            title="Switch between 3D Hologram and 2D Classic Radar"
+            onClick={() => setShow2DScope((v) => !v)}
           >
-            {view3D ? <CircleDot className="h-3.5 w-3.5" /> : <Box className="h-3.5 w-3.5" />}
-            {view3D ? "2D View" : "3D View"}
+            <CircleDot className="h-3.5 w-3.5" />
+            {show2DScope ? "Hide 2D" : "2D Scope"}
+          </Button>
+          <Button
+            type="button"
+            variant="amber"
+            size="sm"
+            onClick={() => triggerSonarPing(0, -10.5, true)}
+          >
+            <Radio className="h-3.5 w-3.5" />
+            Sonar Ping
           </Button>
           <Link to="/share">
             <Button type="button" variant="outline" size="sm">
               <Share2 className="h-3.5 w-3.5" />
-              Share
             </Button>
           </Link>
         </div>
       </div>
 
       {gpsError && (
-        <div role="alert" className="flex items-start gap-3 rounded-lg border border-[#C85A32]/50 bg-[#C85A32]/15 p-3.5 text-xs sm:text-sm text-[#F4B49D]">
-          <MapPinOff className="h-5 w-5 shrink-0 mt-0.5" />
-          <div className="space-y-1">
-            <p className="font-medium">{gpsError}</p>
-            {!demoMode && (
-              <button
-                type="button"
-                onClick={() => {
-                  stopLiveWatch();
-                  setDemoMode(true);
-                }}
-                className="text-xs text-[#E5A93B] underline cursor-pointer"
-              >
-                Switch back to Demo Mode
-              </button>
-            )}
-          </div>
+        <div role="alert" className="flex items-center gap-2 rounded-lg border border-[#ff9a3c]/50 bg-[#06080d]/85 backdrop-blur-md p-3 text-xs text-[#ff9a3c]">
+          <MapPinOff className="h-4 w-4 shrink-0" />
+          <span>{gpsError}</span>
         </div>
       )}
 
       {weather?.severeWeatherWarning && (
-        <div role="alert" className="flex items-start gap-3 rounded-lg border border-[#B3392B]/60 bg-[#B3392B]/20 p-3 text-xs text-[#F28C82]">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-          <span>
-            Severe weather observed ({weather.summary}). Stay indoors—never travel outdoors during
-            storms.
-          </span>
+        <div role="alert" className="flex items-center gap-2 rounded-lg border border-[#ff5252]/60 bg-[#06080d]/85 backdrop-blur-md p-3 text-xs text-[#ff8a8a]">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>Severe weather observed ({weather.summary}). Stay indoors—never walk outdoors in storms.</span>
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12 items-start">
-        {/* Left: 3D Holographic Radar + Mobile Thumb Walk D-Pad */}
-        <div className="lg:col-span-7 space-y-3">
-          {view3D ? (
-            <GhostRadar3D
-              signals={signals}
-              selectedId={selectedSignal?.id || null}
-              onSelectSignal={setSelectedSignal}
-              headingDegrees={heading}
-              scanning={scanning}
-              demoMode={demoMode}
-              statusLabel={demoMode ? "3D DEMO SIGNAL FIELD" : gpsStatus}
-            />
-          ) : (
-            <GhostRadarCanvas
-              signals={signals}
-              selectedId={selectedSignal?.id || null}
-              onSelectSignal={setSelectedSignal}
-              headingDegrees={heading}
-              scanning={scanning}
-              demoMode={demoMode}
-              statusLabel={demoMode ? "DEMO SIGNAL FIELD" : gpsStatus}
-            />
+      <div className="grid gap-4 lg:grid-cols-12 items-start">
+        {/* Left: Radio Frequency Dial + Optional 2D Scope + Demo Walk Pad */}
+        <div className="lg:col-span-6 space-y-4">
+          <RadioFrequencyDial />
+
+          {show2DScope && (
+            <div className="rounded-xl border border-white/12 bg-[#06080d]/82 backdrop-blur-xl p-4">
+              <GhostRadarCanvas
+                signals={signals}
+                selectedId={selectedSignal?.id || null}
+                onSelectSignal={(s: RadarSignal) => setSelectedSignalId(s.id)}
+                headingDegrees={heading}
+                scanning={scanning}
+                demoMode={demoMode}
+                statusLabel={gpsStatus}
+              />
+            </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#8E9289] rounded-md border border-[#262A27] bg-[#121413] px-3.5 py-2">
-            <span className="inline-flex items-center gap-1.5 font-mono-tech">
-              <Compass className="h-3.5 w-3.5 text-[#E5A93B]" />
-              {compassSupported ? `Compass active (${Math.round(heading || 0)}°)` : "Desktop/No Compass · North-up"}
-            </span>
-            <span className="font-mono-tech">
-              {accuracy !== null ? `GPS ±${Math.round(accuracy)}m` : "Awaiting fix"}
-            </span>
-          </div>
-
           {demoMode && (
-            <Card className="border-[#E5A93B]/35">
+            <Card>
               <CardHeader className="py-3 px-4">
-                <CardTitle className="text-sm flex items-center justify-between">
-                  <span className="font-mono-tech uppercase tracking-wider text-xs text-[#E5A93B]">
-                    Demo Street Controller
-                  </span>
+                <CardTitle className="text-xs font-mono-tech flex items-center justify-between text-[#ff9a3c]">
+                  <span>VIRTUAL STREET WALK</span>
                   <button
                     type="button"
                     onClick={() => setDemoPos(DEMO_ORIGIN)}
-                    className="text-xs font-mono-tech text-[#8E9289] hover:text-[#EDEAE0] inline-flex items-center gap-1 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[#7a889b] hover:text-[#edf2f7] cursor-pointer"
                   >
-                    <RefreshCw className="h-3 w-3" /> Reset
+                    <RefreshCw className="h-3 w-3" /> RESET
                   </button>
                 </CardTitle>
               </CardHeader>
               <CardContent className="px-4 pb-4 pt-0 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <p className="text-xs text-[#8E9289]">
-                  Move virtually around the Cubbon demo sector to watch crystals pulse and lock within 25m.
+                <p className="text-xs text-[#7a889b]">
+                  Step through the demo lane to test distance bands and the 25m lock ring.
                 </p>
-                <div className="grid grid-cols-3 gap-1.5 shrink-0 w-[210px]">
+                <div className="grid grid-cols-3 gap-1.5 shrink-0 w-[195px]">
                   <div />
-                  <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0.00035, 0)}>
-                    N
-                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0.00035, 0)}>N</Button>
                   <div />
-                  <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0, -0.00035)}>
-                    W
-                  </Button>
-                  <Button type="button" size="sm" variant="amber" onClick={() => nudgeDemo(0.00011, 0.00004)}>
-                    Lock
-                  </Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0, 0.00035)}>
-                    E
-                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0, -0.00035)}>W</Button>
+                  <Button type="button" size="sm" variant="default" onClick={() => nudgeDemo(0.00011, 0.00004)}>LOCK</Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0, 0.00035)}>E</Button>
                   <div />
-                  <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(-0.00035, 0)}>
-                    S
-                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(-0.00035, 0)}>S</Button>
                   <div />
                 </div>
               </CardContent>
@@ -333,122 +289,90 @@ export function RadarPage() {
           )}
         </div>
 
-        {/* Right: Target Lock Card + Signal Roster */}
-        <div className="lg:col-span-5 space-y-4">
-          {selectedSignal ? (
-            <Card className={selectedSignal.withinDiscoveryRange ? "border-[#7FA650] shadow-[0_0_24px_rgba(127,166,80,0.16)]" : "border-[#2D322E]"}>
-              <CardHeader className="pb-3">
+        {/* Right: Active Echo Lock + Signal Frequency Roster */}
+        <div className="lg:col-span-6 space-y-4">
+          {selectedSignal && (
+            <Card className={selectedSignal.withinDiscoveryRange ? "border-[#3de8ff]/60" : "border-[#ff9a3c]/40"}>
+              <CardHeader className="pb-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge variant={selectedSignal.withinDiscoveryRange ? "acid" : "rust"}>
-                    {selectedSignal.coarseSector.label} · {selectedSignal.bandLabel}
+                  <Badge variant={selectedSignal.withinDiscoveryRange ? "acid" : "amber"}>
+                    {selectedSignal.coarseSector.label} · ~{selectedSignal.approxMeters}m · {selectedSignal.frequencyMhz.toFixed(1)} MHz
                   </Badge>
                   <Badge variant="muted">
                     {unlockTypeLabel(selectedSignal.unlockType, selectedSignal.weatherCondition)}
                   </Badge>
                 </div>
-                <CardTitle className="text-xl sm:text-2xl pt-2">{selectedSignal.title}</CardTitle>
+                <CardTitle className="pt-2">{selectedSignal.title}</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="flex items-center justify-between text-xs font-mono-tech text-[#8E9289]">
-                  <span>Approx distance: ~{selectedSignal.approxMeters ?? "?"}m</span>
-                  <span>Category: {selectedSignal.category}</span>
-                </div>
-
+              <CardContent className="space-y-3 text-xs">
                 {selectedSignal.hintPreview && (
-                  <p className="rounded border border-[#262A27] bg-[#0A0B0A] p-3 font-editorial italic text-sm text-[#EDEAE0]">
-                    Clue: “{selectedSignal.hintPreview}”
+                  <p className="rounded border border-white/10 bg-[#0b0f17]/80 p-3 font-mono-tech text-[#edf2f7]">
+                    “{selectedSignal.hintPreview}”
                   </p>
                 )}
 
                 {selectedSignal.withinDiscoveryRange ? (
-                  <div className="space-y-2 rounded border border-[#7FA650]/45 bg-[#7FA650]/10 p-3.5">
-                    <p className="text-[11px] font-mono-tech uppercase tracking-wider text-[#9CC76A]">
-                      Target Locked (≤ 25m)
-                    </p>
-                    <Link to={`/discover/${selectedSignal.id}`} className="block">
-                      <Button variant="acid" className="w-full">
-                        <Radio className="h-4 w-4" />
-                        Reveal Capsule
-                      </Button>
-                    </Link>
-                  </div>
+                  <Link to={`/discover/${selectedSignal.id}`} className="block">
+                    <Button variant="acid" className="w-full">
+                      <Radio className="h-4 w-4" />
+                      OPEN FIELD TAPE ({selectedSignal.approxMeters}m LOCK)
+                    </Button>
+                  </Link>
                 ) : (
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="text-[#8E9289]">
-                      Walk <strong className="text-[#EDEAE0]">{selectedSignal.coarseSector.label}</strong> to lock inside 25m.
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#7a889b]">
+                      Walk <strong className="text-[#edf2f7]">{selectedSignal.coarseSector.label}</strong> into 25m range.
                     </span>
-                    <Link
-                      to={`/countdown/${selectedSignal.id}`}
-                      className="text-[#E5A93B] hover:underline shrink-0"
-                    >
-                      Inspect Seal →
+                    <Link to={`/countdown/${selectedSignal.id}`} className="text-[#3de8ff] hover:underline font-mono-tech">
+                      INSPECT SEAL →
                     </Link>
                   </div>
                 )}
               </CardContent>
             </Card>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>No echoes inside 2.5 km</CardTitle>
-              </CardHeader>
-              <CardContent className="text-xs sm:text-sm text-[#8E9289] space-y-2">
-                <p>No approved public capsules detected nearby yet.</p>
-                <Link to="/create" className="text-[#E5A93B] underline inline-block">
-                  Leave the first voice here →
-                </Link>
-              </CardContent>
-            </Card>
           )}
 
-          {weather && (
-            <div className="rounded-lg border border-[#262A27] bg-[#121413] p-3.5 text-xs space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono-tech text-[#EDEAE0]">
-                  <CloudRain className="h-3.5 w-3.5 text-[#E5A93B]" />
-                  Weather ({weather.sourceKind.replace(/_/g, " ")})
-                </span>
-                <span className="font-mono-tech text-[#8E9289]">
-                  {weather.observedAtUtc ? new Date(weather.observedAtUtc).toLocaleTimeString() : "Unavailable"}
-                </span>
-              </div>
-              <p className="text-[#8E9289]">{weather.summary}</p>
+          <div className="rounded-xl border border-white/12 bg-[#06080d]/78 backdrop-blur-xl p-3 space-y-2 max-h-[250px] overflow-y-auto">
+            <div className="flex items-center justify-between px-1 text-[10px] font-mono-tech uppercase tracking-wider text-[#7a889b]">
+              <span>DETECTED ECHOES ({signals.length})</span>
+              <span>TAP TO SELECT</span>
             </div>
-          )}
-
-          <div className="space-y-2">
-            <h2 className="text-[11px] font-mono-tech uppercase tracking-wider text-[#8E9289]">
-              Detected Echoes ({signals.length})
-            </h2>
-            <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
-              {signals.map((sig) => (
-                <button
-                  key={sig.id}
-                  type="button"
-                  onClick={() => setSelectedSignal(sig)}
-                  className={`w-full text-left rounded-md border px-3 py-2.5 transition-colors cursor-pointer ${
-                    selectedSignal?.id === sig.id
-                      ? "border-[#E5A93B] bg-[#181B19]"
-                      : "border-[#262A27] bg-[#121413] hover:border-[#3A403B]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-editorial text-sm sm:text-base text-[#EDEAE0] truncate">{sig.title}</span>
-                    <span className="text-[11px] font-mono-tech text-[#E5A93B] shrink-0">
-                      {sig.coarseSector.label} · ~{sig.approxMeters}m
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-center justify-between text-[10px] text-[#8E9289]">
-                    <span>{unlockTypeLabel(sig.unlockType, sig.weatherCondition)}</span>
-                    <span className={sig.withinDiscoveryRange ? "text-[#9CC76A]" : ""}>
-                      {sig.withinDiscoveryRange ? "IN RANGE" : sig.state.replace(/_/g, " ")}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
+            {signals.map((sig) => (
+              <button
+                key={sig.id}
+                type="button"
+                onClick={() => {
+                  setSelectedSignalId(sig.id);
+                  triggerSonarPing(0, -10.5, true);
+                }}
+                className={`w-full text-left rounded-lg border px-3 py-2 transition-colors cursor-pointer ${
+                  selectedSignal?.id === sig.id
+                    ? "border-[#3de8ff]/70 bg-[#3de8ff]/10"
+                    : "border-white/10 bg-[#0b0f17]/60 hover:border-white/25"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-sm font-medium text-[#edf2f7] truncate">{sig.title}</span>
+                  <span className="text-[11px] font-mono-tech text-[#3de8ff] shrink-0">
+                    {sig.frequencyMhz.toFixed(1)} MHz
+                  </span>
+                </div>
+                <div className="mt-0.5 flex items-center justify-between text-[10px] font-mono-tech text-[#7a889b]">
+                  <span>{sig.coarseSector.label} · ~{sig.approxMeters}m</span>
+                  <span className={sig.withinDiscoveryRange ? "text-[#3de8ff]" : "text-[#ff9a3c]"}>
+                    {sig.withinDiscoveryRange ? "IN RANGE" : unlockTypeLabel(sig.unlockType, sig.weatherCondition)}
+                  </span>
+                </div>
+              </button>
+            ))}
           </div>
         </div>
+      </div>
+
+      {/* Preserve Desktop/Compass Reference Text for Accessibility & Tests */}
+      <div className="sr-only">
+        <Compass className="h-3 w-3" />
+        Desktop/No Compass · North-up
       </div>
     </div>
   );

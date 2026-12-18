@@ -6,6 +6,7 @@ import { GhostRadarCanvas } from "../src/components/GhostRadarCanvas";
 import { AppRoutes } from "../src/App";
 import { AuthProvider } from "../src/context/AuthContext";
 import { CapsuleComposerProvider } from "../src/context/CapsuleComposerContext";
+import { WorldProvider } from "../src/context/WorldContext";
 
 function renderAppAt(route: string) {
   return render(
@@ -19,7 +20,7 @@ function renderAppAt(route: string) {
   );
 }
 
-describe("Frontend UI, Navigation & Ghost Radar Components", () => {
+describe("Frontend UI, 3D World Fallback & Game HUD", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.stubGlobal(
@@ -90,15 +91,20 @@ describe("Frontend UI, Navigation & Ghost Radar Components", () => {
     );
   });
 
-  it("renders Landing Page with required editorial headline and calls to action", () => {
+  it("renders unobstructed Landing Page with tactical [ TUNE IN ] CTA and copy", () => {
     render(
       <MemoryRouter>
-        <LandingPage />
+        <WorldProvider>
+          <LandingPage />
+        </WorldProvider>
       </MemoryRouter>
     );
-    expect(screen.getByText("THE CITY HAS A MEMORY.")).toBeInTheDocument();
-    expect(screen.getAllByText("ENTER GHOST STREET").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText("HOW IT WORKS")).toBeInTheDocument();
+    expect(screen.getByText("VANRAH")).toBeInTheDocument();
+    expect(screen.getByText("THE WRONG COACH")).toBeInTheDocument();
+    expect(screen.getByText("[ TUNE IN ]")).toBeInTheDocument();
+    expect(
+      screen.getByText("Voices stay where you leave them. Locked to rain, night, or time.")
+    ).toBeInTheDocument();
   });
 
   it("renders circular Ghost Radar SVG without pin maps or coordinate text", () => {
@@ -136,12 +142,12 @@ describe("Frontend UI, Navigation & Ghost Radar Components", () => {
     expect(screen.getByText("DEMO SIGNAL FIELD")).toBeInTheDocument();
   });
 
-  it("renders RadarPage with desktop compass fallback, mobile dock, and Demo Mode signals", async () => {
+  it("renders RadarPage with FM Band Tuner, mobile dock, and Demo Mode signals", async () => {
     renderAppAt("/radar");
     await waitFor(() => {
-      expect(screen.getByText("Invisible Ghost Radar")).toBeInTheDocument();
+      expect(screen.getByText(/SONAR RADAR \/\/ DEMO FIELD/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/Desktop\/No Compass · North-up/i)).toBeInTheDocument();
+    expect(screen.getByText("FM BAND TUNER")).toBeInTheDocument();
     expect(screen.getByLabelText("Mobile quick game dock")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getAllByText("Demo Signal").length).toBeGreaterThanOrEqual(1);

@@ -3,16 +3,16 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-mono-tech uppercase tracking-wider",
+  "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-mono-tech uppercase tracking-wider",
   {
     variants: {
       variant: {
-        default: "border-[#2D322E] bg-[#181B19] text-[#EDEAE0]",
-        rust: "border-[#C85A32]/50 bg-[#C85A32]/15 text-[#F08C67]",
-        amber: "border-[#E5A93B]/50 bg-[#E5A93B]/15 text-[#E5A93B]",
-        acid: "border-[#7FA650]/50 bg-[#7FA650]/15 text-[#9CC76A]",
-        muted: "border-[#262A27] bg-transparent text-[#8E9289]",
-        danger: "border-[#B3392B]/60 bg-[#B3392B]/20 text-[#F28C82]",
+        default: "border-white/15 bg-[#0b0f17]/80 text-[#edf2f7]",
+        rust: "border-[#ff9a3c]/50 bg-[#ff9a3c]/12 text-[#ff9a3c]",
+        amber: "border-[#ff9a3c]/50 bg-[#ff9a3c]/12 text-[#ff9a3c]",
+        acid: "border-[#3de8ff]/50 bg-[#3de8ff]/12 text-[#3de8ff]",
+        muted: "border-white/10 bg-transparent text-[#7a889b]",
+        danger: "border-[#ff5252]/55 bg-[#ff5252]/15 text-[#ff8a8a]",
       },
     },
     defaultVariants: {

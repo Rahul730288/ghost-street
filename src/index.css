@@ -1,44 +1,45 @@
 @import "tailwindcss";
 
 @theme {
-  --color-obsidian: #0a0b0a;
-  --color-charcoal: #121413;
-  --color-charcoal-elevated: #181b19;
-  --color-hairline: #262a27;
-  --color-warm-white: #edeae0;
-  --color-ash-grey: #8e9289;
-  --color-rust: #c85a32;
-  --color-amber-signal: #e5a93b;
-  --color-acid: #7fa650;
+  --color-obsidian: #06080d;
+  --color-charcoal: #0b0f17;
+  --color-charcoal-elevated: #111824;
+  --color-hairline: rgba(237, 242, 247, 0.11);
+  --color-warm-white: #edf2f7;
+  --color-ash-grey: #7a889b;
+  --color-cyan-sonar: #3de8ff;
+  --color-amber-sodium: #ff9a3c;
 
-  --font-editorial: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "Cascadia Mono", "Segoe UI Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-display: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 @layer base {
   html {
-    background-color: #0a0b0a;
-    color: #edeae0;
+    background-color: #06080d;
+    color: #edf2f7;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #0a0b0a;
-    color: #edeae0;
-    min-height: 100vh;
+    background-color: #06080d;
+    color: #edf2f7;
+    min-height: 100dvh;
     overflow-x: hidden;
   }
 
   :focus-visible {
-    outline: 2px solid #e5a93b;
+    outline: 2px solid #3de8ff;
     outline-offset: 2px;
   }
 }
 
+.font-display,
 .font-editorial {
-  font-family: var(--font-editorial);
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
 }
 
 .font-mono-tech {
@@ -46,12 +47,99 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle organic grain overlay using pure inline SVG data URI */
-.ghost-grain {
-  background-image: radial-gradient(circle at 18% 12%, rgba(200, 90, 50, 0.08), transparent 42%),
-    radial-gradient(circle at 84% 78%, rgba(127, 166, 80, 0.05), transparent 45%);
+/* Chromatic split on Ghost Street title hover / load */
+.chromatic-title {
+  position: relative;
+  text-shadow:
+    -1px 0 rgba(61, 232, 255, 0.45),
+    1px 0 rgba(255, 154, 60, 0.45);
+  transition: text-shadow 200ms ease, transform 200ms ease;
+}
+.chromatic-title:hover {
+  text-shadow:
+    -2px 0 rgba(61, 232, 255, 0.75),
+    2px 0 rgba(255, 154, 60, 0.75);
 }
 
+/* Micro-glitch transition slice (100ms on route transitions) */
+@keyframes hudGlitchSlice {
+  0% {
+    opacity: 0.9;
+    transform: translateX(-6px) skewX(-3deg);
+    clip-path: inset(15% 0 65% 0);
+  }
+  45% {
+    opacity: 0.7;
+    transform: translateX(8px) skewX(2deg);
+    clip-path: inset(52% 0 22% 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.hud-glitch-active {
+  animation: hudGlitchSlice 110ms steps(2, end) forwards;
+}
+
+/* Sound toggle waveform bars */
+@keyframes soundEqBar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.eq-bar-1 {
+  animation: soundEqBar 0.7s ease-in-out infinite;
+  transform-origin: bottom;
+}
+.eq-bar-2 {
+  animation: soundEqBar 0.55s ease-in-out 0.15s infinite;
+  transform-origin: bottom;
+}
+.eq-bar-3 {
+  animation: soundEqBar 0.8s ease-in-out 0.25s infinite;
+  transform-origin: bottom;
+}
+.eq-bar-4 {
+  animation: soundEqBar 0.6s ease-in-out 0.08s infinite;
+  transform-origin: bottom;
+}
+
+/* Cassette tape reels */
+@keyframes tapeReelSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tape-reel-spinning {
+  animation: tapeReelSpin 2.6s linear infinite;
+}
+
+/* Boot phosphor scanline */
+@keyframes scanSweepDown {
+  0% {
+    transform: translateY(-10vh);
+  }
+  100% {
+    transform: translateY(110vh);
+  }
+}
+
+.boot-scanline {
+  animation: scanSweepDown 0.9s linear infinite;
+}
+
+/* SVG radar fallbacks */
 @keyframes radarSweepSpin {
   from {
     transform: rotate(0deg);
@@ -90,7 +178,14 @@
 @media (prefers-reduced-motion: reduce) {
   .radar-sweep,
   .signal-pulse,
-  .signal-pulse-fast {
+  .signal-pulse-fast,
+  .eq-bar-1,
+  .eq-bar-2,
+  .eq-bar-3,
+  .eq-bar-4,
+  .tape-reel-spinning,
+  .boot-scanline,
+  .hud-glitch-active {
     animation: none !important;
   }
   html {

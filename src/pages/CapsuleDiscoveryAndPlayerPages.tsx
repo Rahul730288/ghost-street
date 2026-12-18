@@ -180,10 +180,13 @@ export function CapsuleDiscoveryPage() {
             isSyntheticAudio={capsule.isSyntheticAudio}
             syntheticDisclosure={capsule.syntheticDisclosure}
             allowDownload={Boolean(user && capsule.exactLocation)}
+            lockTag={unlockTypeLabel(capsule.unlockRule.unlockType, capsule.unlockRule.weatherCondition)}
+            distanceLabel={capsule.locationLabelCoarse}
+            timestampLabel={new Date(capsule.createdAt).toLocaleDateString()}
           />
-          <Link to={`/player/${capsule.id}`} className="inline-flex items-center gap-1.5 text-xs text-[#E5A93B] hover:underline">
+          <Link to={`/player/${capsule.id}`} className="inline-flex items-center gap-1.5 text-xs font-mono-tech text-[#3de8ff] hover:underline">
             <PlayCircle className="h-3.5 w-3.5" />
-            Open full-screen listening room
+            OPEN FULL-SCREEN LISTENING ROOM
           </Link>
         </div>
       ) : (
@@ -307,7 +310,7 @@ export function AudioPlayerPage() {
           Listening Room
         </p>
         <h1 className="font-editorial text-3xl sm:text-4xl">
-          {capsule?.title || "Ghost Street Audio Player"}
+          {capsule?.title || "Vanrah Audio Player"}
         </h1>
       </div>
 
@@ -343,6 +346,9 @@ export function AudioPlayerPage() {
           isSyntheticAudio={capsule.isSyntheticAudio}
           syntheticDisclosure={capsule.syntheticDisclosure}
           allowDownload={Boolean(user && capsule.exactLocation)}
+          lockTag={unlockTypeLabel(capsule.unlockRule.unlockType, capsule.unlockRule.weatherCondition)}
+          distanceLabel={capsule.locationLabelCoarse}
+          timestampLabel={new Date(capsule.createdAt).toLocaleDateString()}
         />
       )}
     </div>
