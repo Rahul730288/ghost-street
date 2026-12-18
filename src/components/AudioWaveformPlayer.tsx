@@ -184,36 +184,36 @@ export function AudioWaveformPlayer({
   const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
-    <div className="rounded-xl border border-white/15 bg-[#06080d]/88 backdrop-blur-xl p-5 space-y-4 shadow-[0_0_32px_rgba(61,232,255,0.08)]">
+    <div className="rounded-2xl border border-white/12 bg-[#04050a]/88 backdrop-blur-2xl p-5 space-y-4 shadow-[0_14px_45px_rgba(0,0,0,0.75),0_0_24px_rgba(0,240,255,0.08)]">
       <audio ref={audioRef} src={srcUrl} preload="metadata" />
 
       {/* Field Tape Header Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-        <div className="space-y-0.5">
+        <div className="space-y-0.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono-tech uppercase tracking-widest">
-            <span className="text-[#3de8ff]">FIELD TAPE // {frequencyMhz.toFixed(1)} MHz</span>
-            <span className="text-[#7a889b]">·</span>
-            <span className="text-[#ff9a3c]">{lockTag}</span>
+            <span className="text-[#00f0ff]">FIELD TAPE // {frequencyMhz.toFixed(1)} MHz</span>
+            <span className="text-[#8b9bb4]">·</span>
+            <span className="text-[#ff3366]">{lockTag}</span>
           </div>
-          <h4 className="font-display text-lg font-bold uppercase tracking-tight text-[#edf2f7]">
+          <h4 className="font-display text-lg font-bold uppercase tracking-tight text-[#f4f7fb] truncate">
             {title}
           </h4>
         </div>
 
-        <div className="text-right text-[10px] font-mono-tech text-[#7a889b]">
+        <div className="text-right text-[10px] font-mono-tech text-[#8b9bb4] shrink-0">
           <div>{distanceLabel}</div>
           {timestampLabel && <div>{timestampLabel}</div>}
         </div>
       </div>
 
       {isSyntheticAudio && syntheticDisclosure && (
-        <p className="rounded border border-[#ff9a3c]/40 bg-[#ff9a3c]/10 px-3 py-2 text-xs text-[#ff9a3c]">
+        <p className="rounded-lg border border-[#ffb347]/40 bg-[#ffb347]/10 px-3 py-2 text-xs text-[#ffb347]">
           SGI Notice (IT Rules 2026): {syntheticDisclosure}
         </p>
       )}
 
       {/* Cassette Dual Mini-Reels + Live Waveform Strip */}
-      <div className="rounded-lg border border-white/10 bg-[#0b0f17]/95 p-3.5 space-y-3">
+      <div className="rounded-xl border border-white/10 bg-[#080c16]/95 p-3.5 space-y-3">
         <div className="flex items-center justify-between gap-3">
           {/* Left Tape Reel */}
           <svg
@@ -221,9 +221,9 @@ export function AudioWaveformPlayer({
             className={`h-9 w-9 shrink-0 ${playing ? "tape-reel-spinning" : ""}`}
             aria-hidden="true"
           >
-            <circle cx="20" cy="20" r="17" fill="none" stroke="rgba(237,242,247,0.22)" strokeWidth="1.5" />
-            <circle cx="20" cy="20" r="6" fill="none" stroke="#3de8ff" strokeWidth="1.5" />
-            <path d="M20 5 V12 M20 28 V35 M5 20 H12 M28 20 H35" stroke="#edf2f7" strokeWidth="1.5" />
+            <circle cx="20" cy="20" r="17" fill="none" stroke="rgba(244,247,251,0.22)" strokeWidth="1.5" />
+            <circle cx="20" cy="20" r="6" fill="none" stroke="#00f0ff" strokeWidth="1.5" />
+            <path d="M20 5 V12 M20 28 V35 M5 20 H12 M28 20 H35" stroke="#f4f7fb" strokeWidth="1.5" />
           </svg>
 
           {/* Animated Frequency Bars */}
@@ -237,7 +237,7 @@ export function AudioWaveformPlayer({
                   className="flex-1 rounded-xs transition-all duration-100"
                   style={{
                     height: `${height}%`,
-                    backgroundColor: active ? "#3de8ff" : "rgba(122, 136, 155, 0.35)",
+                    backgroundColor: active ? "#00f0ff" : "rgba(139, 155, 180, 0.32)",
                   }}
                 />
               );
@@ -250,9 +250,9 @@ export function AudioWaveformPlayer({
             className={`h-9 w-9 shrink-0 ${playing ? "tape-reel-spinning" : ""}`}
             aria-hidden="true"
           >
-            <circle cx="20" cy="20" r="17" fill="none" stroke="rgba(237,242,247,0.22)" strokeWidth="1.5" />
-            <circle cx="20" cy="20" r="6" fill="none" stroke="#ff9a3c" strokeWidth="1.5" />
-            <path d="M20 5 V12 M20 28 V35 M5 20 H12 M28 20 H35" stroke="#edf2f7" strokeWidth="1.5" />
+            <circle cx="20" cy="20" r="17" fill="none" stroke="rgba(244,247,251,0.22)" strokeWidth="1.5" />
+            <circle cx="20" cy="20" r="6" fill="none" stroke="#ff3366" strokeWidth="1.5" />
+            <path d="M20 5 V12 M20 28 V35 M5 20 H12 M28 20 H35" stroke="#f4f7fb" strokeWidth="1.5" />
           </svg>
         </div>
 
@@ -270,9 +270,9 @@ export function AudioWaveformPlayer({
               setCurrentTime(next);
               if (audioRef.current) audioRef.current.currentTime = next;
             }}
-            className="w-full accent-[#3de8ff] cursor-pointer"
+            className="w-full accent-[#00f0ff] cursor-pointer"
           />
-          <div className="flex justify-between text-[11px] font-mono-tech text-[#7a889b]">
+          <div className="flex justify-between text-[11px] font-mono-tech text-[#8b9bb4]">
             <span>{formatDurationSeconds(currentTime)}</span>
             <span>{formatDurationSeconds(duration)}</span>
           </div>
@@ -299,7 +299,7 @@ export function AudioWaveformPlayer({
 
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={handleShareStoryCard} disabled={shareBusy}>
-            {shareStatus ? <Check className="h-3.5 w-3.5 text-[#3de8ff]" /> : <Share2 className="h-3.5 w-3.5 text-[#3de8ff]" />}
+            {shareStatus ? <Check className="h-3.5 w-3.5 text-[#00f0ff]" /> : <Share2 className="h-3.5 w-3.5 text-[#00f0ff]" />}
             {shareBusy ? "RENDERING 9:16..." : "Share Card"}
           </Button>
 
@@ -307,7 +307,7 @@ export function AudioWaveformPlayer({
             <a
               href={srcUrl}
               download={`${title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "ghost-street-echo"}.audio`}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-xs font-mono-tech text-[#edf2f7] hover:border-[#3de8ff]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-mono-tech text-[#f4f7fb] hover:border-[#00f0ff]"
             >
               <Download className="h-3.5 w-3.5" />
               Backup
@@ -316,7 +316,7 @@ export function AudioWaveformPlayer({
         </div>
       </div>
 
-      {shareStatus && <p className="text-[11px] font-mono-tech text-[#3de8ff]">{shareStatus}</p>}
+      {shareStatus && <p className="text-[11px] font-mono-tech text-[#00f0ff]">{shareStatus}</p>}
     </div>
   );
 }

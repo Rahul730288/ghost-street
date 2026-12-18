@@ -1,14 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-obsidian: #06080d;
-  --color-charcoal: #0b0f17;
-  --color-charcoal-elevated: #111824;
-  --color-hairline: rgba(237, 242, 247, 0.11);
-  --color-warm-white: #edf2f7;
-  --color-ash-grey: #7a889b;
-  --color-cyan-sonar: #3de8ff;
-  --color-amber-sodium: #ff9a3c;
+  --color-obsidian: #04050a;
+  --color-charcoal: #080b13;
+  --color-charcoal-elevated: #0e1320;
+  --color-hairline: rgba(244, 247, 251, 0.11);
+  --color-warm-white: #f4f7fb;
+  --color-ash-grey: #8b9bb4;
+  --color-cyan-sonar: #00f0ff;
+  --color-coral-neon: #ff3366;
+  --color-amber-sodium: #ffb347;
 
   --font-display: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -17,21 +18,21 @@
 
 @layer base {
   html {
-    background-color: #06080d;
-    color: #edf2f7;
+    background-color: #04050a;
+    color: #f4f7fb;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #06080d;
-    color: #edf2f7;
+    background-color: #04050a;
+    color: #f4f7fb;
     min-height: 100dvh;
     overflow-x: hidden;
   }
 
   :focus-visible {
-    outline: 2px solid #3de8ff;
+    outline: 2px solid #00f0ff;
     outline-offset: 2px;
   }
 }
@@ -47,18 +48,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Chromatic split on Ghost Street title hover / load */
+/* Chromatic split on Vanrah title hover / load */
 .chromatic-title {
   position: relative;
   text-shadow:
-    -1px 0 rgba(61, 232, 255, 0.45),
-    1px 0 rgba(255, 154, 60, 0.45);
+    -1.5px 0 rgba(0, 240, 255, 0.55),
+    1.5px 0 rgba(255, 51, 102, 0.55);
   transition: text-shadow 200ms ease, transform 200ms ease;
 }
 .chromatic-title:hover {
   text-shadow:
-    -2px 0 rgba(61, 232, 255, 0.75),
-    2px 0 rgba(255, 154, 60, 0.75);
+    -2.5px 0 rgba(0, 240, 255, 0.85),
+    2.5px 0 rgba(255, 51, 102, 0.85);
 }
 
 /* Micro-glitch transition slice (100ms on route transitions) */

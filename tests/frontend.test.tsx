@@ -1,8 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { LandingPage } from "../src/pages/LandingPage";
 import { GhostRadarCanvas } from "../src/components/GhostRadarCanvas";
+import { InteractiveDemoTour } from "../src/components/InteractiveDemoTour";
 import { AppRoutes } from "../src/App";
 import { AuthProvider } from "../src/context/AuthContext";
 import { CapsuleComposerProvider } from "../src/context/CapsuleComposerContext";
@@ -181,5 +182,28 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
     await waitFor(() => {
       expect(screen.getByText("Open After Three Years")).toBeInTheDocument();
     });
+  });
+
+  it("renders InteractiveDemoTour and steps through Ping -> Tune -> Radar", async () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <WorldProvider>
+          <InteractiveDemoTour forceOpen={true} />
+        </WorldProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/PLAYABLE DEMO · 01 \/ 03/i)).toBeInTheDocument();
+    expect(screen.getByText("Ping The Street")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText(/SEND SONAR PING/i));
+    expect(screen.getByText(/SONAR SENT/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
+    expect(screen.getByText("Lock To 104.2 MHz")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
+    expect(screen.getByText("Locked To Moment Or Time")).toBeInTheDocument();
+    expect(screen.getByText(/ENTER LIVE RADAR/i)).toBeInTheDocument();
   });
 });

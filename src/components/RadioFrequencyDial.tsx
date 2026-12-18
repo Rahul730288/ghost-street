@@ -51,20 +51,20 @@ export function RadioFrequencyDial() {
   }
 
   return (
-    <div className="rounded-xl border border-white/12 bg-[#06080d]/78 backdrop-blur-xl p-3.5 space-y-2.5">
+    <div className="rounded-2xl border border-white/10 bg-[#070a12]/80 backdrop-blur-2xl p-4 space-y-2.5 shadow-[0_10px_36px_rgba(0,0,0,0.6)]">
       <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tech">
-        <span className="inline-flex items-center gap-1.5 text-[#3de8ff]">
+        <span className="inline-flex items-center gap-1.5 text-[#00f0ff]">
           <Radio className="h-3.5 w-3.5" />
           FM BAND TUNER
         </span>
-        <span className="text-[#edf2f7] font-semibold">
-          {tunedFreqMhz.toFixed(1)} <span className="text-[#7a889b]">MHz</span>
+        <span className="text-[#f4f7fb] font-semibold">
+          {tunedFreqMhz.toFixed(1)} <span className="text-[#8b9bb4]">MHz</span>
         </span>
       </div>
 
       {/* Signal Notch Track */}
       <div className="relative pt-1 pb-2">
-        <div className="relative h-6 rounded border border-white/10 bg-[#0b0f17]/90 overflow-hidden">
+        <div className="relative h-6 rounded-lg border border-white/10 bg-[#04050a]/90 overflow-hidden">
           {/* Tick marks */}
           <div className="absolute inset-0 flex justify-between px-2 items-end pb-1 pointer-events-none">
             {Array.from({ length: 21 }, (_, idx) => (
@@ -87,7 +87,7 @@ export function RadioFrequencyDial() {
                 onClick={() => handleChange(sig.frequencyMhz)}
                 style={{ left: `${pct}%` }}
                 className={`absolute top-1 -translate-x-1/2 h-2 w-2 rounded-full transition-transform cursor-pointer ${
-                  isClose ? "bg-[#3de8ff] scale-125 shadow-[0_0_8px_#3de8ff]" : "bg-[#ff9a3c]/80"
+                  isClose ? "bg-[#00f0ff] scale-125 shadow-[0_0_8px_#00f0ff]" : "bg-[#ff3366]/85"
                 }`}
               />
             );
@@ -96,7 +96,7 @@ export function RadioFrequencyDial() {
           {/* Needle Indicator */}
           <div
             style={{ left: `${((tunedFreqMhz - 88.0) / 20.0) * 100}%` }}
-            className="pointer-events-none absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-[#3de8ff] shadow-[0_0_10px_#3de8ff]"
+            className="pointer-events-none absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-[#00f0ff] shadow-[0_0_10px_#00f0ff]"
           />
         </div>
 
@@ -111,18 +111,18 @@ export function RadioFrequencyDial() {
           onMouseUp={handleRelease}
           onTouchEnd={handleRelease}
           onBlur={handleRelease}
-          className="mt-2 w-full accent-[#3de8ff] cursor-ew-resize"
+          className="mt-2 w-full accent-[#00f0ff] cursor-ew-resize"
         />
       </div>
 
       <div className="flex items-center justify-between gap-2 text-[10px] font-mono-tech min-w-0">
-        <span className="text-[#7a889b] shrink-0">88.0 MHz</span>
-        <span className={`truncate min-w-0 text-center ${locked ? "text-[#3de8ff]" : "text-[#ff9a3c]"}`}>
+        <span className="text-[#8b9bb4] shrink-0">88.0 MHz</span>
+        <span className={`truncate min-w-0 text-center ${locked ? "text-[#00f0ff]" : "text-[#ff668c]"}`}>
           {locked && nearestMatch.signal
             ? `LOCKED: ${nearestMatch.signal.title}`
             : `CARRIER ${Math.round(signalLock01 * 100)}%`}
         </span>
-        <span className="text-[#7a889b] shrink-0">108.0 MHz</span>
+        <span className="text-[#8b9bb4] shrink-0">108.0 MHz</span>
       </div>
     </div>
   );

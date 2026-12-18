@@ -4,20 +4,20 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-xs sm:text-sm font-mono-tech uppercase tracking-wider transition-all disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-[#3de8ff] focus-visible:outline-offset-2",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-xs sm:text-sm font-mono-tech uppercase tracking-wider transition-all disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-[#00f0ff] focus-visible:outline-offset-2",
   {
     variants: {
       variant: {
         default:
-          "border border-[#3de8ff]/60 bg-[#3de8ff]/15 text-[#3de8ff] hover:bg-[#3de8ff]/25 shadow-[0_0_20px_rgba(61,232,255,0.18)]",
+          "border border-[#00f0ff]/60 bg-[#00f0ff]/14 text-[#00f0ff] hover:bg-[#00f0ff]/24 shadow-[0_0_20px_rgba(0,240,255,0.20)]",
         amber:
-          "border border-[#ff9a3c]/60 bg-[#ff9a3c]/15 text-[#ff9a3c] hover:bg-[#ff9a3c]/25",
+          "border border-[#ff3366]/60 bg-[#ff3366]/14 text-[#ff668c] hover:bg-[#ff3366]/24",
         acid:
-          "border border-[#3de8ff]/70 bg-[#3de8ff] text-[#06080d] hover:bg-[#6ef0ff] font-semibold",
+          "border border-[#00f0ff] bg-[#00f0ff] text-[#04050a] hover:bg-[#6ef6ff] font-semibold shadow-[0_0_24px_rgba(0,240,255,0.35)]",
         outline:
-          "border border-white/15 bg-[#06080d]/75 text-[#edf2f7] hover:border-[#3de8ff]/55 hover:text-[#3de8ff] backdrop-blur-md",
-        ghost: "text-[#edf2f7] hover:bg-white/5 hover:text-[#3de8ff]",
-        destructive: "border border-[#ff5252]/50 bg-[#ff5252]/15 text-[#ff8a8a] hover:bg-[#ff5252]/25",
+          "border border-white/15 bg-[#070a12]/75 text-[#f4f7fb] hover:border-[#00f0ff]/60 hover:text-[#00f0ff] backdrop-blur-md",
+        ghost: "text-[#f4f7fb] hover:bg-white/5 hover:text-[#00f0ff]",
+        destructive: "border border-[#ff3366]/55 bg-[#ff3366]/15 text-[#ff8aa6] hover:bg-[#ff3366]/25",
       },
       size: {
         default: "h-10 px-4 py-2",

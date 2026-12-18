@@ -38,28 +38,28 @@ export function BootSequenceOverlay() {
       role="status"
       aria-label="Tuning frequency"
       onClick={skipBoot}
-      className="fixed inset-0 z-50 flex flex-col justify-between bg-[#06080d]/60 backdrop-blur-[2px] p-5 cursor-pointer select-none"
+      className="fixed inset-0 z-50 flex flex-col justify-between bg-[#04050a]/65 backdrop-blur-[2px] p-5 cursor-pointer select-none"
     >
       {/* Phosphor Scanline */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-1 bg-[#3de8ff]/60 shadow-[0_0_24px_#3de8ff] boot-scanline" />
+      <div className="pointer-events-none fixed inset-x-0 top-0 h-0.5 bg-[#00f0ff]/75 shadow-[0_0_24px_#00f0ff] boot-scanline" />
 
-      <div className="flex items-center justify-between text-[11px] font-mono-tech text-[#3de8ff]">
-        <span>BOOT // PHOSPHOR SCAN</span>
-        <button type="button" onClick={skipBoot} className="text-[#7a889b] hover:text-[#edf2f7]">
+      <div className="flex items-center justify-between text-[11px] font-mono-tech text-[#00f0ff]">
+        <span>VANRAH // BOOT</span>
+        <button type="button" onClick={skipBoot} className="text-[#8b9bb4] hover:text-[#f4f7fb]">
           [ SKIP ]
         </button>
       </div>
 
       <div className="my-auto text-center space-y-2">
-        <p className="text-[11px] font-mono-tech uppercase tracking-[0.35em] text-[#7a889b]">
-          RECEIVER LOCKING
+        <p className="text-[11px] font-mono-tech uppercase tracking-[0.35em] text-[#8b9bb4]">
+          LOCKING SIGNAL BAND
         </p>
-        <p className="font-mono-tech text-3xl sm:text-5xl font-semibold text-[#3de8ff]">
+        <p className="font-mono-tech text-3xl sm:text-5xl font-semibold text-[#00f0ff] drop-shadow-[0_0_18px_rgba(0,240,255,0.45)]">
           TUNING {freq.toFixed(1)} MHz
         </p>
       </div>
 
-      <div className="text-center text-[10px] font-mono-tech text-[#7a889b]">
+      <div className="text-center text-[10px] font-mono-tech text-[#8b9bb4]">
         TAP ANYWHERE TO SKIP
       </div>
     </div>
