@@ -238,7 +238,7 @@ export function RadarPage() {
 
       <div className="grid gap-4 lg:grid-cols-12 items-start">
         {/* Left: Radio Frequency Dial + Optional 2D Scope + Demo Walk Pad */}
-        <div className="lg:col-span-6 space-y-4">
+        <div className="lg:col-span-6 min-w-0 space-y-4">
           <RadioFrequencyDial />
 
           {show2DScope && (
@@ -290,11 +290,11 @@ export function RadarPage() {
         </div>
 
         {/* Right: Active Echo Lock + Signal Frequency Roster */}
-        <div className="lg:col-span-6 space-y-4">
+        <div className="lg:col-span-6 min-w-0 space-y-4">
           {selectedSignal && (
-            <Card className={selectedSignal.withinDiscoveryRange ? "border-[#3de8ff]/60" : "border-[#ff9a3c]/40"}>
+            <Card className={`overflow-hidden ${selectedSignal.withinDiscoveryRange ? "border-[#3de8ff]/60" : "border-[#ff9a3c]/40"}`}>
               <CardHeader className="pb-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
                   <Badge variant={selectedSignal.withinDiscoveryRange ? "acid" : "amber"}>
                     {selectedSignal.coarseSector.label} · ~{selectedSignal.approxMeters}m · {selectedSignal.frequencyMhz.toFixed(1)} MHz
                   </Badge>
@@ -302,7 +302,7 @@ export function RadarPage() {
                     {unlockTypeLabel(selectedSignal.unlockType, selectedSignal.weatherCondition)}
                   </Badge>
                 </div>
-                <CardTitle className="pt-2">{selectedSignal.title}</CardTitle>
+                <CardTitle className="pt-2 break-words">{selectedSignal.title}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-xs">
                 {selectedSignal.hintPreview && (
@@ -351,15 +351,15 @@ export function RadarPage() {
                     : "border-white/10 bg-[#0b0f17]/60 hover:border-white/25"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-sm font-medium text-[#edf2f7] truncate">{sig.title}</span>
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <span className="font-display text-sm font-medium text-[#edf2f7] truncate min-w-0">{sig.title}</span>
                   <span className="text-[11px] font-mono-tech text-[#3de8ff] shrink-0">
                     {sig.frequencyMhz.toFixed(1)} MHz
                   </span>
                 </div>
-                <div className="mt-0.5 flex items-center justify-between text-[10px] font-mono-tech text-[#7a889b]">
+                <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono-tech text-[#7a889b]">
                   <span>{sig.coarseSector.label} · ~{sig.approxMeters}m</span>
-                  <span className={sig.withinDiscoveryRange ? "text-[#3de8ff]" : "text-[#ff9a3c]"}>
+                  <span className={`truncate max-w-full ${sig.withinDiscoveryRange ? "text-[#3de8ff]" : "text-[#ff9a3c]"}`}>
                     {sig.withinDiscoveryRange ? "IN RANGE" : unlockTypeLabel(sig.unlockType, sig.weatherCondition)}
                   </span>
                 </div>

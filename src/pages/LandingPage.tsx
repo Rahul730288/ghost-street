@@ -14,7 +14,7 @@ export function LandingPage() {
     <div className="relative min-h-[calc(100dvh-3rem)] flex flex-col justify-end px-4 pb-24 pt-10 sm:px-8 sm:pb-28 pointer-events-none">
       {/* Keep center 65% of viewport completely unobstructed for the 3D rainy Indian street */}
       <div className="mx-auto w-full max-w-7xl flex flex-col items-start justify-end">
-        <div className="pointer-events-auto max-w-lg space-y-3.5 rounded-xl bg-[#06080d]/35 backdrop-blur-[2px] p-3 sm:p-4">
+        <div className="pointer-events-auto max-w-lg space-y-3.5 p-2 sm:p-4">
           <h1 className="font-display text-3xl sm:text-5xl font-bold uppercase tracking-[-0.04em] leading-[0.98] text-[#edf2f7] chromatic-title">
             VANRAH
             <span className="block text-xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#3de8ff] mt-1">

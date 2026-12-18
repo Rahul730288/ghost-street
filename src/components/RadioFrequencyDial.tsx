@@ -115,14 +115,14 @@ export function RadioFrequencyDial() {
         />
       </div>
 
-      <div className="flex items-center justify-between text-[10px] font-mono-tech">
-        <span className="text-[#7a889b]">88.0 MHz</span>
-        <span className={locked ? "text-[#3de8ff]" : "text-[#ff9a3c]"}>
+      <div className="flex items-center justify-between gap-2 text-[10px] font-mono-tech min-w-0">
+        <span className="text-[#7a889b] shrink-0">88.0 MHz</span>
+        <span className={`truncate min-w-0 text-center ${locked ? "text-[#3de8ff]" : "text-[#ff9a3c]"}`}>
           {locked && nearestMatch.signal
-            ? `LOCKED: ${nearestMatch.signal.title.slice(0, 26)}`
-            : `CARRIER CLARITY ${Math.round(signalLock01 * 100)}%`}
+            ? `LOCKED: ${nearestMatch.signal.title}`
+            : `CARRIER ${Math.round(signalLock01 * 100)}%`}
         </span>
-        <span className="text-[#7a889b]">108.0 MHz</span>
+        <span className="text-[#7a889b] shrink-0">108.0 MHz</span>
       </div>
     </div>
   );

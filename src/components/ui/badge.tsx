@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-mono-tech uppercase tracking-wider",
+  "inline-flex max-w-full flex-wrap items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-mono-tech uppercase tracking-wider break-words",
   {
     variants: {
       variant: {

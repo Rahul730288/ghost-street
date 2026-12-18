@@ -78,9 +78,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Ultra-Thin Translucent Top HUD Strip */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#06080d]/55 backdrop-blur-md">
         <div className="mx-auto flex h-12 max-w-7xl items-center justify-between px-3 sm:px-6 gap-2">
-          {/* Left: Sonar Reticle + GHOST STREET */}
-          <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-            <svg viewBox="0 0 28 28" className="h-5 w-5 text-[#3de8ff]" aria-hidden="true">
+          {/* Left: Sonar Reticle + VANRAH */}
+          <Link to="/" className="flex items-center gap-2 group min-w-0">
+            <svg viewBox="0 0 28 28" className="h-5 w-5 text-[#3de8ff] shrink-0" aria-hidden="true">
               <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.2" />
               <circle cx="14" cy="14" r="5" fill="none" stroke="currentColor" strokeWidth="1.2" />
               <line x1="14" y1="1" x2="14" y2="6" stroke="currentColor" strokeWidth="1.2" />
@@ -89,8 +89,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <line x1="22" y1="14" x2="27" y2="14" stroke="currentColor" strokeWidth="1.2" />
               <circle cx="14" cy="14" r="1.8" fill="#3de8ff" />
             </svg>
-            <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.06em] text-[#edf2f7] group-hover:text-[#3de8ff] transition-colors truncate max-w-[175px] sm:max-w-none">
-              VANRAH — THE WRONG COACH
+            <span className="font-display text-xs sm:text-sm font-bold uppercase tracking-[0.06em] text-[#edf2f7] group-hover:text-[#3de8ff] transition-colors truncate">
+              <span className="sm:hidden">VANRAH</span>
+              <span className="hidden sm:inline">VANRAH — THE WRONG COACH</span>
             </span>
           </Link>
 

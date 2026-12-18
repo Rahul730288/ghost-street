@@ -1189,7 +1189,10 @@ export function GhostWorld3D() {
               isMatched ||
               id === selectedIdRef.current);
 
-          if (show && xPx > 24 && xPx < rect.width - 24 && yPx > 56 && yPx < rect.height - 96) {
+          const avoidHeroLowerLeft =
+            presetRef.current === "hero" && xPx < Math.min(480, rect.width * 0.72) && yPx > rect.height - 290;
+
+          if (show && !avoidHeroLowerLeft && xPx > 24 && xPx < rect.width - 24 && yPx > 56 && yPx < rect.height - 96) {
             nextBadges.push({
               id,
               title: entry.signal.title,
