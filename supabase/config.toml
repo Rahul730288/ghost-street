@@ -1,0 +1,46 @@
+# Ghost Street — Supabase Local & Project Configuration
+project_id = "ghost-street"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage"]
+extra_search_path = ["public", "extensions"]
+max_rows = 500
+
+[db]
+port = 54322
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["https://*.pages.dev", "http://127.0.0.1:5173"]
+jwt_expiry = 3600
+enable_signup = true
+
+[storage]
+enabled = true
+file_size_limit = "5MiB"
+
+[functions.radar-scan]
+verify_jwt = true
+
+[functions.unlock-capsule]
+verify_jwt = true
+
+[functions.upload-capsule]
+verify_jwt = true
+
+[functions.qr-resolve]
+verify_jwt = true
+
+[functions.admin-moderation]
+verify_jwt = true
+
+[functions.account-export-delete]
+verify_jwt = true

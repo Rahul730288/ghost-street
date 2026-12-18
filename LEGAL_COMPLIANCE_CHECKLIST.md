@@ -1,0 +1,18 @@
+# Legal Compliance Checklist (India-First Launch Draft)
+
+> **Important Disclaimer:** These notes and linked legal pages are engineering compliance drafts prepared on **December 18, 2026**. They do **not** constitute formal legal advice and do not assert automatic legality in every country. Qualified Indian legal counsel must review all policies, grievance appointments, and retention timelines before general public launch.
+
+| Framework | Official Source | Status & Commencement Notes (Checked Dec 18, 2026) | Ghost Street Implementation |
+| :--- | :--- | :--- | :--- |
+| **Digital Personal Data Protection Act, 2023 (Act No. 22 of 2023)** | https://www.indiacode.nic.in/handle/123456789/21495 | Enacted 2023; operationalized via DPDP Rules, 2025. | 18+ adult confirmation on signup; minimal data collection; no background GPS tracking; portable export (`/settings/privacy`) & deletion (`/settings/delete-account`). |
+| **DPDP Rules, 2025** | https://www.pib.gov.in (MeitY notification Nov 14, 2025) | Notified **Nov 14, 2025** with staggered 18-month rollout: Stage 1 (Nov 2025 — DPB setup), Stage 2 (Nov 2026 — Consent Managers), Stage 3 (**May 13, 2027** — full substantive fiduciary & breach duties). | Clear plain-language notices, explicit consent switches, grievance intake (`/contact`), and deletion flow built ahead of May 2027 Stage 3 full enforcement. |
+| **Information Technology Act, 2000 & IT (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021** | https://www.meity.gov.in | In force since 2021; establishes intermediary due diligence & Grievance Officer timelines. | Grievance redressal intake & receipt ID (`/contact`), pre-publication moderation queue (`/moderation`), audit trail, and content takedown workflow (`/report`). |
+| **IT Amendment Rules, 2026 (Synthetically Generated Information — SGI)** | https://www.pib.gov.in (Notified Feb 10, 2026; commenced **Feb 20, 2026**) | In force since Feb 20, 2026; mandates clear labelling/provenance for synthetic/deepfake audio-visual media and strict takedowns for impersonation/NCII/CSAM. | Mandatory synthetic-audio disclosure checkbox & badge (`is_synthetic_audio` / `synthetic_disclosure`) in creation flow and audio player; prohibition on unauthorized voice cloning. |
+| **Bharatiya Nyaya Sanhita, 2023 (Act No. 45 of 2023)** | https://www.indiacode.nic.in/handle/123456789/21539 | In force; criminalizes threats, defamation, impersonation, hate/violence incitement, etc. | Prohibited category taxonomy (`shared/moderation.js`), urgent quarantine on severe reports, and lawful preservation hold preventing evidence destruction. |
+| **POCSO Act, 2012 (Act No. 32 of 2012)** | https://www.indiacode.nic.in/handle/123456789/2083 | In force; zero-tolerance for CSAM/CSAE. | Critical severity quarantine (`csam_csae`, `minor_sexual_material`), adult-only 18+ gate, pre-publication human review, and evidence preservation workflow. |
+| **Copyright Act, 1957 (Act No. 14 of 1957)** | https://www.indiacode.nic.in/handle/123456789/1492 | In force; protects original audio/literary works. | Uploader rights & consent attestation required before submission; copyright takedown path in `/report` & `/contact`. |
+
+## Pending Operator Actions Before Live Public Launch
+1. Appoint a real named Grievance Officer and replace the placeholder `grievance@ghoststreet.example` contact.
+2. Have Indian legal counsel verify Privacy Policy, Terms, and Audio Consent texts before removing curated launch restrictions.
+3. Confirm physical QR sticker placement permits in writing with municipal/property authorities before generating live field plaques.

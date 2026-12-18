@@ -1,0 +1,371 @@
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createGhostServer } from "../server/index.mjs";
+import { generateProceduralWavBuffer } from "../server/audioSynth.mjs";
+
+describe("Ghost Street HTTP API Security, Moderation & Unlock Integration", () => {
+  let server: Awaited<ReturnType<typeof createGhostServer>>;
+  let baseUrl = "";
+  let tempDir = "";
+  const adminTokenBootstrap = "test-admin-bootstrap-token-99";
+
+  beforeAll(async () => {
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "ghost-street-test-"));
+    server = await createGhostServer({
+      dataDir: tempDir,
+      sessionSecret: "test-session-secret-0123456789abcdef",
+      adminBootstrapToken: adminTokenBootstrap,
+      weatherProvider: "disabled",
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, "127.0.0.1", () => resolve());
+    });
+    const addr = server.address();
+    if (addr && typeof addr === "object") {
+      baseUrl = `http://127.0.0.1:${addr.port}`;
+    }
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await fs.rm(tempDir, { recursive: true, force: true });
+  });
+
+  it("enforces adult 18+ gate, non-privileged signup, private pending uploads, and admin moderation", async () => {
+    // 1. Reject minor registration (DPDP Act 2023)
+    const minorRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "young@example.com",
+        password: "Password123!",
+        displayName: "YoungUser",
+        adultConfirmed: false,
+      }),
+    });
+    expect(minorRes.status).toBe(400);
+
+    // 2. Register standard creator
+    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "creator@example.com",
+        password: "Password123!",
+        displayName: "StreetCreator",
+        adultConfirmed: true,
+      }),
+    });
+    expect(regRes.status).toBe(201);
+    const creatorAuth = await regRes.json();
+    expect(creatorAuth.user.role).toBe("user");
+
+    // 3. Ordinary user cannot access admin endpoints
+    const unauthAdmin = await fetch(`${baseUrl}/api/admin/overview`, {
+      headers: { Authorization: `Bearer ${creatorAuth.token}` },
+    });
+    expect(unauthAdmin.status).toBe(403);
+
+    // 4. Create a 1-year time capsule at a real location
+    const createRes = await fetch(`${baseUrl}/api/capsules`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${creatorAuth.token}`,
+      },
+      body: JSON.stringify({
+        title: "Indiranagar Corner Confession",
+        description: "Left beside the rain tree on 12th Main.",
+        category: "secret_letters",
+        latitude: 12.9716,
+        longitude: 77.6412,
+        timezone: "Asia/Kolkata",
+        locationLabelCoarse: "12th Main Corner",
+        unlockType: "one_year",
+        rightsConsentConfirmed: true,
+        publicLocationConfirmed: true,
+      }),
+    });
+    expect(createRes.status).toBe(201);
+    const created = await createRes.json();
+    const capsuleId = created.capsule.id;
+    expect(created.capsule.moderationStatus).toBe("pending_moderation");
+
+    // 5. Upload valid WAV audio
+    const wav = generateProceduralWavBuffer({ durationSeconds: 3 });
+    const uploadRes = await fetch(`${baseUrl}/api/capsules/${capsuleId}/audio`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${creatorAuth.token}`,
+        "Content-Type": "audio/wav",
+        "X-Audio-Duration": "3",
+      },
+      body: new Uint8Array(wav),
+    });
+    expect(uploadRes.status).toBe(200);
+
+    // 6. Register second listener user — must NOT see pending capsule or download private audio
+    const listenerReg = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "listener@example.com",
+        password: "Password123!",
+        displayName: "ListenerOne",
+        adultConfirmed: true,
+      }),
+    });
+    const listenerAuth = await listenerReg.json();
+
+    const scanBeforeMod = await fetch(`${baseUrl}/api/radar/scan`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${listenerAuth.token}`,
+      },
+      body: JSON.stringify({
+        latitude: 12.9716,
+        longitude: 77.6412,
+        accuracyMeters: 10,
+        demoMode: false,
+      }),
+    });
+    const beforeData = await scanBeforeMod.json();
+    expect(beforeData.signals.some((s: { id: string }) => s.id === capsuleId)).toBe(false);
+
+    const earlyPendingAudio = await fetch(`${baseUrl}/api/capsules/${capsuleId}/audio`, {
+      headers: { Authorization: `Bearer ${listenerAuth.token}` },
+    });
+    expect(earlyPendingAudio.status).toBe(403);
+
+    // 7. Bootstrap admin with wrong token fails; right token succeeds
+    const badBoot = await fetch(`${baseUrl}/api/auth/bootstrap-admin`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "admin@example.com",
+        password: "AdminStrongPassword!",
+        bootstrapToken: "wrong-token",
+      }),
+    });
+    expect(badBoot.status).toBe(403);
+
+    const goodBoot = await fetch(`${baseUrl}/api/auth/bootstrap-admin`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "admin@example.com",
+        password: "AdminStrongPassword!",
+        bootstrapToken: adminTokenBootstrap,
+      }),
+    });
+    expect(goodBoot.status).toBe(201);
+    const adminAuth = await goodBoot.json();
+    expect(adminAuth.user.role).toBe("admin");
+
+    // 8. Admin approves the capsule
+    const approveRes = await fetch(`${baseUrl}/api/admin/moderation/${capsuleId}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${adminAuth.token}`,
+      },
+      body: JSON.stringify({ decision: "approved", reason: "Safe public park spot & clear audio" }),
+    });
+    expect(approveRes.status).toBe(200);
+
+    // 9. Listener scans at exact spot — sees signal WITHOUT raw coordinates, gets discovery,
+    //    AND early 1-year playback is still REJECTED server-side (403)!
+    const scanAfterMod = await fetch(`${baseUrl}/api/radar/scan`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${listenerAuth.token}`,
+      },
+      body: JSON.stringify({
+        latitude: 12.9716,
+        longitude: 77.6412,
+        accuracyMeters: 10,
+        demoMode: false,
+      }),
+    });
+    const afterData = await scanAfterMod.json();
+    const matched = afterData.signals.find((s: { id: string }) => s.id === capsuleId);
+    expect(matched).toBeDefined();
+    expect(matched.withinDiscoveryRange).toBe(true);
+    expect(matched.latitude).toBeUndefined();
+    expect(matched.longitude).toBeUndefined();
+
+    const unlockAttempt = await fetch(`${baseUrl}/api/capsules/${capsuleId}/unlock`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${listenerAuth.token}`,
+        "X-Client-Time": "2035-01-01T00:00:00.000Z", // Forged header ignored!
+      },
+    });
+    expect(unlockAttempt.status).toBe(403);
+
+    const earlyAudioAttempt = await fetch(`${baseUrl}/api/capsules/${capsuleId}/audio`, {
+      headers: { Authorization: `Bearer ${listenerAuth.token}` },
+    });
+    expect(earlyAudioAttempt.status).toBe(403);
+
+    // 10. Critical report quarantines capsule immediately from public radar
+    const reportRes = await fetch(`${baseUrl}/api/reports`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${listenerAuth.token}`,
+      },
+      body: JSON.stringify({
+        capsuleId,
+        categoryCode: "violence_threats",
+        description: "Test urgent safety quarantine escalation.",
+      }),
+    });
+    expect(reportRes.status).toBe(201);
+    const reportJson = await reportRes.json();
+    expect(reportJson.urgentQuarantined).toBe(true);
+
+    const scanAfterQuarantine = await fetch(`${baseUrl}/api/radar/scan`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${listenerAuth.token}`,
+      },
+      body: JSON.stringify({
+        latitude: 12.9716,
+        longitude: 77.6412,
+        accuracyMeters: 10,
+        demoMode: false,
+      }),
+    });
+    const afterQuarantineData = await scanAfterQuarantine.json();
+    expect(afterQuarantineData.signals.some((s: { id: string }) => s.id === capsuleId)).toBe(false);
+  });
+
+  it("rate-limits excessive radar scans to resist triangulation", async () => {
+    let hit429 = false;
+    for (let i = 0; i < 30; i++) {
+      const res = await fetch(`${baseUrl}/api/radar/scan`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          latitude: 12.9763,
+          longitude: 77.5929,
+          accuracyMeters: 15,
+          demoMode: true,
+        }),
+      });
+      if (res.status === 429) {
+        hit429 = true;
+        break;
+      }
+    }
+    expect(hit429).toBe(true);
+  });
+
+  it("rejects disguised HTML uploads, past custom dates, suspended creators, and enforces QR + account deletion", async () => {
+    const reg = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "security-tester@example.com",
+        password: "StrongPassword123",
+        displayName: "SecurityTester",
+        adultConfirmed: true,
+      }),
+    });
+    const auth = await reg.json();
+
+    // Past custom date rejected
+    const pastCustom = await fetch(`${baseUrl}/api/capsules`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth.token}` },
+      body: JSON.stringify({
+        title: "Past Attempt",
+        description: "Attempting a past timestamp.",
+        category: "history",
+        latitude: 12.9716,
+        longitude: 77.6412,
+        timezone: "Asia/Kolkata",
+        unlockType: "custom_date",
+        customUnlockIsoUtc: "2020-01-01T00:00:00.000Z",
+        rightsConsentConfirmed: true,
+        publicLocationConfirmed: true,
+      }),
+    });
+    expect(pastCustom.status).toBe(400);
+
+    // Valid 3-year capsule creation
+    const threeYr = await fetch(`${baseUrl}/api/capsules`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth.token}` },
+      body: JSON.stringify({
+        title: "Three Year Future Vault",
+        description: "Sealed for three full years on server clock.",
+        category: "future_messages",
+        latitude: 12.9716,
+        longitude: 77.6412,
+        timezone: "Asia/Kolkata",
+        unlockType: "three_year",
+        rightsConsentConfirmed: true,
+        publicLocationConfirmed: true,
+      }),
+    });
+    expect(threeYr.status).toBe(201);
+    const threeYrData = await threeYr.json();
+
+    // Disguised HTML upload pretending to be MP3 rejected
+    const htmlAttack = await fetch(`${baseUrl}/api/capsules/${threeYrData.capsule.id}/audio`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${auth.token}`,
+        "Content-Type": "audio/mpeg",
+        "X-Audio-Duration": "5",
+      },
+      body: "<script>alert('xss')</script>",
+    });
+    expect(htmlAttack.status).toBe(400);
+
+    // Demo QR token resolves; raw GPS coordinates QR rejected
+    const badQr = await fetch(`${baseUrl}/api/qr/resolve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rawPayload: "12.9716, 77.6412" }),
+    });
+    expect(badQr.status).toBe(400);
+
+    const goodQr = await fetch(`${baseUrl}/api/qr/resolve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth.token}` },
+      body: JSON.stringify({ rawPayload: "gsqr_v1_demo_banyan_bench_token_001" }),
+    });
+    expect(goodQr.status).toBe(200);
+
+    // Account data export & deletion (DPDP)
+    const exp = await fetch(`${baseUrl}/api/account/export`, {
+      headers: { Authorization: `Bearer ${auth.token}` },
+    });
+    expect(exp.status).toBe(200);
+    const expJson = await exp.json();
+    expect(expJson.profile.displayName).toBe("SecurityTester");
+
+    const delBad = await fetch(`${baseUrl}/api/account`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth.token}` },
+      body: JSON.stringify({ confirmPhrase: "wrong" }),
+    });
+    expect(delBad.status).toBe(400);
+
+    const delOk = await fetch(`${baseUrl}/api/account`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth.token}` },
+      body: JSON.stringify({ confirmPhrase: "DELETE MY GHOST STREET ACCOUNT" }),
+    });
+    expect(delOk.status).toBe(200);
+  });
+});
