@@ -12,6 +12,129 @@ Deno.serve(async (req) => {
   }
 
   const body = await req.json();
+
+  if (body.action === "overview") {
+    if (actor.role !== "admin") return jsonResponse({ error: "Admin role required" }, 403);
+    const [{ data: capsules }, { data: discoveries }, { data: reports }, { data: hints }, { data: zones }, { data: profiles }, { data: audios }] =
+      await Promise.all([
+        admin.from("capsules").select("id, status, moderation_status"),
+        admin.from("capsule_discoveries").select("id", { count: "exact", head: true }),
+        admin.from("reports").select("*").order("created_at", { ascending: false }).limit(15),
+        admin.from("capsule_hints").select("id").eq("moderation_status", "pending_moderation"),
+        admin.from("launch_zones").select("*"),
+        admin.from("profiles").select("id, display_name, role, account_status, adult_confirmed, audio_consent_default, location_consent_granted, weather_lookup_consent, created_at"),
+        admin.from("capsule_audio").select("file_size_bytes"),
+      ]);
+
+    const totalBytes = (audios ?? []).reduce((acc, row) => acc + (row.file_size_bytes || 0), 0);
+    const freeLimitBytes = 1024 * 1024 * 1024;
+    return jsonResponse({
+      serverNowUtc: new Date().toISOString(),
+      stats: {
+        totalCapsules: (capsules ?? []).length,
+        publishedCapsules: (capsules ?? []).filter((c) => c.status === "published" && c.moderation_status === "approved").length,
+        pendingCapsules: (capsules ?? []).filter((c) => c.moderation_status === "pending_moderation").length,
+        rejectedCapsules: (capsules ?? []).filter((c) => c.moderation_status === "rejected").length,
+        totalDiscoveries: discoveries ?? 0,
+        openReports: (reports ?? []).filter((r) => ["open", "urgent_quarantine"].includes(r.status)).length,
+        pendingHints: (hints ?? []).length,
+      },
+      storage: {
+        totalBytes,
+        fileCount: (audios ?? []).length,
+        freeLimitBytes,
+        usagePercent: Number(((totalBytes / freeLimitBytes) * 100).toFixed(4)),
+      },
+      recentReports: (reports ?? []).map((r) => ({
+        id: r.id,
+        reason: r.reason,
+        status: r.status,
+        createdAt: r.created_at,
+        capsuleId: r.capsule_id,
+      })),
+      launchZones: (zones ?? []).map((z) => ({
+        id: z.id,
+        slug: z.slug,
+        name: z.name,
+        city: z.city,
+        country: z.country,
+        centerLat: z.center_lat,
+        centerLon: z.center_lon,
+        radiusMeters: z.radius_meters,
+        isDemo: z.is_demo,
+        active: z.active,
+        safetyNotes: z.safety_notes,
+      })),
+      profiles: (profiles ?? []).map((p) => ({
+        id: p.id,
+        displayName: p.display_name,
+        role: p.role,
+        accountStatus: p.account_status,
+        adultConfirmed: p.adult_confirmed,
+        audioConsentDefault: p.audio_consent_default,
+        locationConsentGranted: p.location_consent_granted,
+        weatherLookupConsent: p.weather_lookup_consent,
+        createdAt: p.created_at,
+      })),
+    });
+  }
+
+  if (body.action === "queue") {
+    const [{ data: allCaps }, { data: pendingHints }, { data: reports }, { data: appeals }, { data: logs }] =
+      await Promise.all([
+        admin.from("capsules").select("*").order("created_at", { ascending: false }),
+        admin.from("capsule_hints").select("*").eq("moderation_status", "pending_moderation"),
+        admin.from("reports").select("*").order("created_at", { ascending: false }),
+        admin.from("moderation_appeals").select("*").order("created_at", { ascending: false }),
+        admin.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(100),
+      ]);
+
+    const mappedCaps = (allCaps ?? []).map((c) => ({
+      ...c,
+      moderationStatus: c.moderation_status,
+      underUrgentReview: c.under_urgent_review,
+      isDemo: c.is_demo,
+    }));
+
+    return jsonResponse({
+      pendingCapsules: mappedCaps.filter(
+        (c) => c.moderation_status === "pending_moderation" || c.under_urgent_review
+      ),
+      allCapsules: mappedCaps,
+      pendingHints: (pendingHints ?? []).map((h) => ({
+        id: h.id,
+        capsuleId: h.capsule_id,
+        hintText: h.hint_text,
+        createdAt: h.created_at,
+      })),
+      reports: (reports ?? []).map((r) => ({
+        id: r.id,
+        capsuleId: r.capsule_id,
+        categoryCode: r.category_code,
+        reason: r.reason,
+        description: r.description,
+        status: r.status,
+        createdAt: r.created_at,
+      })),
+      appeals: (appeals ?? []).map((a) => ({
+        id: a.id,
+        capsuleId: a.capsule_id,
+        appealReason: a.appeal_reason,
+        status: a.status,
+        createdAt: a.created_at,
+      })),
+      auditLogs: (logs ?? []).map((l) => ({
+        id: l.id,
+        actorId: l.actor_id,
+        action: l.action,
+        entityType: l.entity_type,
+        entityId: l.entity_id,
+        createdAt: l.created_at,
+      })),
+      profiles: [],
+    });
+  }
+
   if (body.action === "moderate_capsule") {
     const { capsuleId, decision, reason } = body;
     if (!["approved", "rejected", "changes_requested", "removed"].includes(decision)) {
@@ -36,6 +159,12 @@ Deno.serve(async (req) => {
       .single();
 
     if (error) return jsonResponse({ error: error.message }, 400);
+    if (decision === "approved") {
+      await admin
+        .from("capsule_locations")
+        .update({ safety_status: "verified_safe_public" })
+        .eq("capsule_id", capsuleId);
+    }
     await admin.from("moderation_reviews").insert({
       capsule_id: capsuleId,
       moderator_id: actor.id,
@@ -52,17 +181,91 @@ Deno.serve(async (req) => {
     return jsonResponse({ capsule: data });
   }
 
+  if (body.action === "moderate_hint") {
+    const { hintId, decision } = body;
+    const { data } = await admin
+      .from("capsule_hints")
+      .update({ moderation_status: decision })
+      .eq("id", hintId)
+      .select()
+      .single();
+    await admin.from("audit_logs").insert({
+      actor_id: actor.id,
+      action: `hint_${decision}`,
+      entity_type: "hint",
+      entity_id: hintId,
+    });
+    return jsonResponse({ hint: data });
+  }
+
   if (body.action === "suspend_or_ban_user") {
     if (actor.role !== "admin") return jsonResponse({ error: "Admin role required" }, 403);
     const { targetUserId, accountStatus, reason } = body;
-    await admin.from("profiles").update({ account_status: accountStatus }).eq("id", targetUserId);
+    const { data } = await admin
+      .from("profiles")
+      .update({ account_status: accountStatus })
+      .eq("id", targetUserId)
+      .select()
+      .single();
     await admin.from("moderation_actions").insert({
       target_user_id: targetUserId,
       action: accountStatus === "active" ? "reinstate" : accountStatus === "banned" ? "ban" : "suspend",
       reason,
       administrator_id: actor.id,
     });
-    return jsonResponse({ ok: true });
+    return jsonResponse({ profile: data });
+  }
+
+  if (body.action === "create_launch_zone") {
+    if (actor.role !== "admin") return jsonResponse({ error: "Admin role required" }, 403);
+    const slug = `${body.city}-${body.name}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const { data, error } = await admin
+      .from("launch_zones")
+      .insert({
+        slug,
+        name: body.name,
+        city: body.city,
+        center_lat: Number(body.centerLat),
+        center_lon: Number(body.centerLon),
+        radius_meters: Number(body.radiusMeters || 1500),
+        safety_notes: body.safetyNotes || "Public pedestrian spaces only.",
+        is_demo: false,
+        active: true,
+      })
+      .select()
+      .single();
+    if (error) return jsonResponse({ error: error.message }, 400);
+    return jsonResponse({ zone: data }, 201);
+  }
+
+  if (body.action === "update_capsule") {
+    if (actor.role !== "admin") return jsonResponse({ error: "Admin role required" }, 403);
+    const { capsuleId, patch } = body;
+    const { data, error } = await admin
+      .from("capsules")
+      .update({ status: patch.status })
+      .eq("id", capsuleId)
+      .select()
+      .single();
+    if (error) return jsonResponse({ error: error.message }, 400);
+    return jsonResponse({ capsule: data });
+  }
+
+  if (body.action === "export_db") {
+    if (actor.role !== "admin") return jsonResponse({ error: "Admin role required" }, 403);
+    const [{ data: capsules }, { data: zones }, { data: reports }, { data: logs }] = await Promise.all([
+      admin.from("capsules").select("*"),
+      admin.from("launch_zones").select("*"),
+      admin.from("reports").select("*"),
+      admin.from("audit_logs").select("*"),
+    ]);
+    return jsonResponse({
+      exportedAtUtc: new Date().toISOString(),
+      capsules: capsules ?? [],
+      launchZones: zones ?? [],
+      reports: reports ?? [],
+      auditLogs: logs ?? [],
+    });
   }
 
   return jsonResponse({ error: "Unknown moderation action" }, 400);

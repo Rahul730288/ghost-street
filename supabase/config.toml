@@ -27,20 +27,28 @@ enable_signup = true
 enabled = true
 file_size_limit = "5MiB"
 
+# Auth JWTs are verified explicitly inside each Edge Function via supabase.auth.getUser()
+# so Demo Mode public scans and publishable-key invocations work smoothly.
 [functions.radar-scan]
-verify_jwt = true
+verify_jwt = false
 
 [functions.unlock-capsule]
-verify_jwt = true
+verify_jwt = false
 
 [functions.upload-capsule]
-verify_jwt = true
+verify_jwt = false
 
 [functions.qr-resolve]
-verify_jwt = true
+verify_jwt = false
 
 [functions.admin-moderation]
-verify_jwt = true
+verify_jwt = false
 
 [functions.account-export-delete]
-verify_jwt = true
+verify_jwt = false
+
+[functions.weather-status]
+verify_jwt = false
+
+[functions.capsule-detail]
+verify_jwt = false

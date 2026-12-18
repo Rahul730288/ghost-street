@@ -203,11 +203,13 @@ export function RegisterPage() {
   const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [audioConsentDefault, setAudioConsentDefault] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     setBusy(true);
     try {
       const profile = await ghostApi.register({
@@ -217,6 +219,10 @@ export function RegisterPage() {
         adultConfirmed,
         audioConsentDefault,
       });
+      if (!profile) {
+        setNotice("Account created! Check your email inbox to confirm your address, then sign in.");
+        return;
+      }
       setUser(profile);
       await refreshSession();
       navigate("/onboarding");
@@ -242,6 +248,11 @@ export function RegisterPage() {
           {error && (
             <div role="alert" className="mb-4 rounded border border-[#B3392B]/60 bg-[#B3392B]/15 p-3 text-xs text-[#F28C82]">
               {error}
+            </div>
+          )}
+          {notice && (
+            <div role="status" className="mb-4 rounded border border-[#7FA650]/60 bg-[#7FA650]/15 p-3 text-xs text-[#9CC76A]">
+              {notice}
             </div>
           )}
 

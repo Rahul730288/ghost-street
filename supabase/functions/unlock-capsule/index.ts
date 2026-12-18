@@ -18,14 +18,48 @@ function evaluateWindowServer(startTime = "01:00", endTime = "03:00", timeZone =
   return sMin <= eMin ? cur >= sMin && cur < eMin : cur >= sMin || cur < eMin;
 }
 
+function buildDemoWavBase64Url(seedStr: string) {
+  const sampleRate = 8000;
+  const durationSeconds = 5;
+  const numSamples = sampleRate * durationSeconds;
+  const dataSize = numSamples * 2;
+  const buf = new Uint8Array(44 + dataSize);
+  const view = new DataView(buf.buffer);
+  const writeStr = (off: number, s: string) => {
+    for (let i = 0; i < s.length; i++) buf[off + i] = s.charCodeAt(i);
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, dataSize, true);
+
+  const baseFreq = 196 + ((seedStr.charCodeAt(seedStr.length - 1) || 48) % 6) * 28;
+  for (let i = 0; i < numSamples; i++) {
+    const t = i / sampleRate;
+    const env = Math.min(1, t / 0.3) * Math.min(1, (durationSeconds - t) / 0.4);
+    const wave = 0.5 * Math.sin(2 * Math.PI * baseFreq * t) + 0.3 * Math.sin(2 * Math.PI * baseFreq * 1.5 * t);
+    view.setInt16(44 + i * 2, Math.round(wave * env * 12000), true);
+  }
+  let bin = "";
+  for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
 
   const admin = createServiceClient();
   const profile = await getAuthenticatedUser(req, admin);
-  if (!profile) return jsonResponse({ error: "Authentication required" }, 401);
-
   const { capsuleId } = await req.json();
   if (!capsuleId) return jsonResponse({ error: "capsuleId required" }, 400);
 
@@ -37,17 +71,26 @@ Deno.serve(async (req) => {
 
   if (!cap) return jsonResponse({ error: "Capsule not found" }, 404);
 
-  const isOwnerOrMod = cap.creator_id === profile.id || ["admin", "moderator"].includes(profile.role);
+  // Non-demo capsules require authenticated user
+  if (!cap.is_demo && !profile) {
+    return jsonResponse({ error: "Authentication required" }, 401);
+  }
+
+  const isOwnerOrMod = Boolean(
+    profile && (cap.creator_id === profile.id || ["admin", "moderator"].includes(profile.role))
+  );
   if (!isOwnerOrMod && (cap.status !== "published" || cap.moderation_status !== "approved" || cap.under_urgent_review)) {
     return jsonResponse({ error: "Capsule is not approved for public playback" }, 403);
   }
 
-  const { data: discovery } = await admin
-    .from("capsule_discoveries")
-    .select("*")
-    .eq("capsule_id", capsuleId)
-    .eq("user_id", profile.id)
-    .maybeSingle();
+  const { data: discovery } = profile
+    ? await admin
+        .from("capsule_discoveries")
+        .select("*")
+        .eq("capsule_id", capsuleId)
+        .eq("user_id", profile.id)
+        .maybeSingle()
+    : { data: null };
 
   if (!isOwnerOrMod && !discovery && !cap.is_demo) {
     return jsonResponse({ error: "Discover within 25m on the radar before unlocking" }, 403);
@@ -57,18 +100,24 @@ Deno.serve(async (req) => {
   const rule = cap.capsule_unlock_rules;
   let unlocked = Boolean(discovery?.unlocked_at) || isOwnerOrMod;
   let reason = unlocked ? "previously_unlocked" : "locked";
+  let message = unlocked ? "Unlocked." : "Unlock conditions not yet met.";
 
   if (!unlocked) {
     if (rule.unlock_type === "always") {
       unlocked = true;
       reason = "open_capsule";
+      message = "Unlocked upon proximity discovery.";
     } else if (rule.unlock_type === "time_window") {
       unlocked = evaluateWindowServer(rule.start_time, rule.end_time, rule.timezone, now);
       reason = unlocked ? "time_window_active" : "outside_time_window";
+      message = unlocked
+        ? "Night window active."
+        : `Sealed until ${rule.start_time} – ${rule.end_time} (${rule.timezone}).`;
     } else if (["one_year", "three_year", "custom_date"].includes(rule.unlock_type)) {
       const target = new Date(rule.unlock_at_utc);
       unlocked = now.getTime() >= target.getTime();
       reason = unlocked ? "seal_opened" : "sealed_until_date";
+      message = unlocked ? "Seal open." : `Time capsule sealed until ${target.toISOString()}.`;
     } else if (rule.unlock_type === "weather") {
       const provider = Deno.env.get("WEATHER_PROVIDER") ?? "aviationweather";
       if (provider === "disabled") {
@@ -90,33 +139,34 @@ Deno.serve(async (req) => {
       const fog = /(^|\s)[+-]?(MI|BC|PR|FZ)?(FG|BR)(\s|$)/.test(wx);
       unlocked = rule.weather_condition === "rain" ? rain : fog;
       reason = unlocked ? "weather_matched" : "weather_not_met";
+      message = unlocked
+        ? `Unlocked by observed ${rule.weather_condition}.`
+        : `Waiting for ${rule.weather_condition} observation near this street.`;
     }
   }
 
   if (!unlocked) {
-    return jsonResponse({ serverNowUtc: now.toISOString(), unlocked: false, reason }, 403);
+    return jsonResponse({ serverNowUtc: now.toISOString(), unlocked: false, reason, error: message }, 403);
   }
 
   if (discovery && !discovery.unlocked_at) {
-    await admin
-      .from("capsule_discoveries")
-      .update({ unlocked_at: now.toISOString() })
-      .eq("id", discovery.id);
+    await admin.from("capsule_discoveries").update({ unlocked_at: now.toISOString() }).eq("id", discovery.id);
   }
 
   const audioPath = cap.capsule_audio?.storage_path;
-  let signedAudioUrl = null;
+  let signedAudioUrl: string | null = null;
   if (audioPath) {
-    const { data: signed } = await admin.storage
-      .from("capsule-audio-private")
-      .createSignedUrl(audioPath, 120);
+    const { data: signed } = await admin.storage.from("capsule-audio-private").createSignedUrl(audioPath, 120);
     signedAudioUrl = signed?.signedUrl ?? null;
+  } else if (cap.is_demo) {
+    signedAudioUrl = buildDemoWavBase64Url(cap.id);
   }
 
   return jsonResponse({
     serverNowUtc: now.toISOString(),
     unlocked: true,
-    reason,
+    audioAuthorized: true,
+    unlockEvaluation: { unlocked: true, reason, message },
     signedAudioUrl,
     expiresInSeconds: 120,
   });
