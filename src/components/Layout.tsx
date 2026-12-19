@@ -54,7 +54,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         : Sun;
 
   const dockTabs = [
-    { to: "/", label: "Kov", aria: "Kov (Home)", icon: Home, match: (p: string) => p === "/" },
+    { to: "/", label: "Home", aria: "Home", icon: Home, match: (p: string) => p === "/" },
     {
       to: "/radar",
       label: "Vems",
@@ -64,16 +64,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
     },
     {
       to: "/create",
-      label: "Tiv",
-      aria: "Tiv (Drop a vem)",
+      label: "Drop",
+      aria: "Drop a vem",
       icon: Plus,
       isCenter: true,
       match: (p: string) => p.startsWith("/create") || p.startsWith("/capsules"),
     },
     {
       to: "/qr",
-      label: "Vyr",
-      aria: "Vyr (Scan street tag)",
+      label: "QR",
+      aria: "QR Scanner",
       icon: QrCode,
       match: (p: string) => p.startsWith("/qr"),
     },

@@ -95,7 +95,7 @@ export function VemStoryGuide({
             A vem is a voice hidden at a real spot.
           </h2>
           <p className="text-xs sm:text-sm text-[#486053] leading-relaxed">
-            <strong>Kov</strong> is home, <strong>Vems</strong> finds voices nearby, <strong>Tiv</strong> records &amp; hides one, and <strong>Vyr</strong> scans street tags.
+            Spin the 3D island above or tap to ripple. Only people standing near a vem — or in matching weather &amp; time — can unlock it.
           </p>
           <div className="flex items-center gap-2 pt-1">
             <Button
@@ -175,7 +175,7 @@ export function VemStoryGuide({
             Ready to hunt your first vem?
           </h2>
           <p className="text-xs sm:text-sm text-[#486053] leading-relaxed">
-            Try Demo Walk indoors right away, or hit the center <strong>+ Tiv</strong> button to hide a vem on your street.
+            Try Demo Walk indoors right away, or hit the center <strong>+ Drop</strong> button to hide a vem on your street.
           </p>
           <div className="flex items-center justify-between gap-2 pt-1">
             <button
@@ -183,7 +183,7 @@ export function VemStoryGuide({
               onClick={dismiss}
               className="px-2 text-xs font-semibold text-[#486053] hover:text-[#0C1A12] cursor-pointer"
             >
-              Explore Kov
+              Explore home
             </button>
             <Button
               type="button"
