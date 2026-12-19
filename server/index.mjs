@@ -952,10 +952,36 @@ export async function createGhostServer(options = {}) {
           metadataStripped: true,
         };
         capsule.updatedAt = new Date().toISOString();
+
+        const isTrustedPublisher = ["admin", "moderator"].includes(user.role);
+        const publishedImmediately = isTrustedPublisher && capsule.status === "submitted";
+        if (publishedImmediately) {
+          const pubIso = capsule.updatedAt;
+          capsule.status = "published";
+          capsule.moderationStatus = "approved";
+          capsule.publishedAt = pubIso;
+          capsule.location.safetyStatus = "verified_safe_public";
+          for (const h of store.data.hints) {
+            if (h.capsuleId === capsule.id) h.moderationStatus = "approved";
+          }
+          store.data.moderationReviews.push({
+            id: crypto.randomUUID(),
+            capsuleId: capsule.id,
+            moderatorId: user.id,
+            decision: "approved",
+            reason: `Trusted creator (${user.role}) auto-published`,
+            reviewedAt: pubIso,
+          });
+          await appendAuditLog(user.id, "moderation_trusted_auto_approved", "capsule", capsule.id, {
+            role: user.role,
+          });
+        }
+
         await store.persist();
 
         return sendJson(res, 200, {
           ok: true,
+          publishedImmediately,
           audioMeta: {
             durationSeconds: capsule.audio.durationSeconds,
             mimeType: capsule.audio.mimeType,
@@ -1745,6 +1771,27 @@ export async function createGhostServer(options = {}) {
             createdAt: target.updatedAt,
           });
           await appendAuditLog(user.id, `user_status_${action}`, "profile", targetId, { reason });
+          return sendJson(res, 200, { profile: sanitizeProfile(target) });
+        }
+
+        const userRoleMatch = /^\/api\/admin\/users\/([^/]+)\/role$/.exec(pathname);
+        if (method === "POST" && userRoleMatch) {
+          const targetId = userRoleMatch[1];
+          const target = store.data.profiles.find((p) => p.id === targetId);
+          if (!target) return sendJson(res, 404, { error: "User not found." });
+          if (target.role === "admin") {
+            return sendJson(res, 409, { error: "Admin roles cannot be modified here." });
+          }
+          const body = await readJsonBody(req);
+          const role = String(body.role || "");
+          const reason = String(body.reason || `Trusted status set to ${role}`).trim();
+          if (!["user", "moderator"].includes(role)) {
+            return sendJson(res, 400, { error: "Role must be 'user' or 'moderator'." });
+          }
+          target.role = role;
+          target.updatedAt = new Date().toISOString();
+          await appendAuditLog(user.id, `user_role_${role}`, "profile", targetId, { reason });
+          await store.persist();
           return sendJson(res, 200, { profile: sanitizeProfile(target) });
         }
 

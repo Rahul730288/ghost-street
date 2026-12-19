@@ -56,7 +56,11 @@ Deno.serve(async (req) => {
   // Handle registering private audio metadata after Storage upload
   if (body.action === "register_audio") {
     const { capsuleId, storagePath, durationSeconds, mimeType, fileSizeBytes, checksumSha256 } = body;
-    const { data: cap } = await admin.from("capsules").select("creator_id").eq("id", capsuleId).single();
+    const { data: cap } = await admin
+      .from("capsules")
+      .select("id, creator_id, status")
+      .eq("id", capsuleId)
+      .single();
     if (!cap || (cap.creator_id !== profile.id && profile.role !== "admin")) {
       return jsonResponse({ error: "Forbidden." }, 403);
     }
@@ -79,7 +83,45 @@ Deno.serve(async (req) => {
       .select()
       .single();
     if (error) return jsonResponse({ error: error.message }, 400);
-    return jsonResponse({ ok: true, audioMeta: audioRow });
+
+    const isTrustedPublisher = ["admin", "moderator"].includes(profile.role);
+    const publishedImmediately = isTrustedPublisher && cap.status === "submitted";
+    if (publishedImmediately) {
+      const pubIso = new Date().toISOString();
+      await Promise.all([
+        admin
+          .from("capsules")
+          .update({
+            status: "published",
+            moderation_status: "approved",
+            published_at: pubIso,
+          })
+          .eq("id", capsuleId),
+        admin
+          .from("capsule_locations")
+          .update({ safety_status: "verified_safe_public" })
+          .eq("capsule_id", capsuleId),
+        admin
+          .from("capsule_hints")
+          .update({ moderation_status: "approved" })
+          .eq("capsule_id", capsuleId),
+        admin.from("moderation_reviews").insert({
+          capsule_id: capsuleId,
+          moderator_id: profile.id,
+          decision: "approved",
+          reason: `Trusted creator (${profile.role}) auto-published`,
+        }),
+        admin.from("audit_logs").insert({
+          actor_id: profile.id,
+          action: "moderation_trusted_auto_approved",
+          entity_type: "capsule",
+          entity_id: capsuleId,
+          metadata: { role: profile.role },
+        }),
+      ]);
+    }
+
+    return jsonResponse({ ok: true, audioMeta: audioRow, publishedImmediately });
   }
 
   if (!body.rightsConsentConfirmed || !body.publicLocationConfirmed) {

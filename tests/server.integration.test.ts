@@ -525,4 +525,174 @@ describe("Ghost Street HTTP API Security, Moderation & Unlock Integration", () =
     });
     expect(get2.status).toBe(404);
   });
+
+  it("allows admins to grant Trusted Creator (moderator) status for instant live publishing while keeping untrusted signups gated", async () => {
+    const friendReg = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "trustedfriend@example.com",
+        password: "Password123!",
+        displayName: "TrustedFriend",
+        adultConfirmed: true,
+      }),
+    });
+    expect(friendReg.status).toBe(201);
+    const friend = await friendReg.json();
+    expect(friend.user.role).toBe("user");
+
+    const viewerReg = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "streetviewer@example.com",
+        password: "Password123!",
+        displayName: "StreetViewer",
+        adultConfirmed: true,
+      }),
+    });
+    const viewer = await viewerReg.json();
+
+    // Non-admin cannot promote themselves or others
+    const selfPromote = await fetch(`${baseUrl}/api/admin/users/${friend.user.id}/role`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${friend.token}` },
+      body: JSON.stringify({ role: "moderator" }),
+    });
+    expect(selfPromote.status).toBe(403);
+
+    const adminLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "admin@example.com", password: "AdminStrongPassword!" }),
+    });
+    const adminAuth = await adminLogin.json();
+
+    // Admin grants Trusted Creator (moderator) status to friend
+    const promoteRes = await fetch(`${baseUrl}/api/admin/users/${friend.user.id}/role`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminAuth.token}` },
+      body: JSON.stringify({ role: "moderator", reason: "Verified friend group creator" }),
+    });
+    expect(promoteRes.status).toBe(200);
+    const promoted = await promoteRes.json();
+    expect(promoted.profile.role).toBe("moderator");
+
+    const wav = generateProceduralWavBuffer({ durationSeconds: 2 });
+
+    // Trusted friend submits a public vem -> auto-publishes right after audio upload
+    const createLiveRes = await fetch(`${baseUrl}/api/capsules`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${friend.token}` },
+      body: JSON.stringify({
+        title: "Friend Instant Live Vem",
+        description: "Auto-published because creator is trusted.",
+        category: "nostalgia",
+        latitude: 12.9801,
+        longitude: 77.6001,
+        timezone: "Asia/Kolkata",
+        unlockType: "always",
+        rightsConsentConfirmed: true,
+        publicLocationConfirmed: true,
+      }),
+    });
+    expect(createLiveRes.status).toBe(201);
+    const { capsule: liveCap } = await createLiveRes.json();
+
+    const upLiveRes = await fetch(`${baseUrl}/api/capsules/${liveCap.id}/audio`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${friend.token}`,
+        "Content-Type": "audio/wav",
+        "X-Audio-Duration": "2",
+      },
+      body: new Uint8Array(wav),
+    });
+    expect(upLiveRes.status).toBe(200);
+    const upLiveJson = await upLiveRes.json();
+    expect(upLiveJson.publishedImmediately).toBe(true);
+
+    // Public viewer immediately finds trusted friend's vem on radar
+    const viewerScan = await fetch(`${baseUrl}/api/radar/scan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${viewer.token}` },
+      body: JSON.stringify({ latitude: 12.9801, longitude: 77.6001, accuracyMeters: 10, demoMode: false }),
+    });
+    const scanJson = await viewerScan.json();
+    expect(scanJson.signals.some((s: { id: string }) => s.id === liveCap.id)).toBe(true);
+
+    // Trusted friend saving a Private Draft keeps it hidden from public radar
+    const draftRes = await fetch(`${baseUrl}/api/capsules`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${friend.token}` },
+      body: JSON.stringify({
+        title: "Trusted Friend Private Draft",
+        description: "Must remain private draft even for trusted creators.",
+        category: "memories",
+        latitude: 12.9801,
+        longitude: 77.6001,
+        timezone: "Asia/Kolkata",
+        unlockType: "always",
+        rightsConsentConfirmed: true,
+        publicLocationConfirmed: true,
+        submitForModeration: false,
+      }),
+    });
+    const { capsule: draftCap } = await draftRes.json();
+    const upDraftRes = await fetch(`${baseUrl}/api/capsules/${draftCap.id}/audio`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${friend.token}`,
+        "Content-Type": "audio/wav",
+        "X-Audio-Duration": "2",
+      },
+      body: new Uint8Array(wav),
+    });
+    const upDraftJson = await upDraftRes.json();
+    expect(upDraftJson.publishedImmediately).toBe(false);
+
+    const draftScan = await fetch(`${baseUrl}/api/radar/scan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${viewer.token}` },
+      body: JSON.stringify({ latitude: 12.9801, longitude: 77.6001, accuracyMeters: 10, demoMode: false }),
+    });
+    const draftScanJson = await draftScan.json();
+    expect(draftScanJson.signals.some((s: { id: string }) => s.id === draftCap.id)).toBe(false);
+
+    // Revoking trust returns user's future drops back to pending_moderation
+    const revokeRes = await fetch(`${baseUrl}/api/admin/users/${friend.user.id}/role`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminAuth.token}` },
+      body: JSON.stringify({ role: "user", reason: "Re-enable moderation check" }),
+    });
+    expect(revokeRes.status).toBe(200);
+
+    const cRevoked = await fetch(`${baseUrl}/api/capsules`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${friend.token}` },
+      body: JSON.stringify({
+        title: "Post Revoke Gated Vem",
+        description: "Should require manual review after trust revoked.",
+        category: "history",
+        latitude: 12.9801,
+        longitude: 77.6001,
+        timezone: "Asia/Kolkata",
+        unlockType: "always",
+        rightsConsentConfirmed: true,
+        publicLocationConfirmed: true,
+      }),
+    });
+    const { capsule: revokedCap } = await cRevoked.json();
+    const upRevoked = await fetch(`${baseUrl}/api/capsules/${revokedCap.id}/audio`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${friend.token}`,
+        "Content-Type": "audio/wav",
+        "X-Audio-Duration": "2",
+      },
+      body: new Uint8Array(wav),
+    });
+    const upRevokedJson = await upRevoked.json();
+    expect(upRevokedJson.publishedImmediately).toBe(false);
+  });
 });

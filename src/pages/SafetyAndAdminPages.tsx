@@ -7,6 +7,7 @@ import {
   Flag,
   HardDrive,
   ShieldAlert,
+  ShieldCheck,
   Trash2,
   UserX,
   XCircle,
@@ -459,16 +460,50 @@ export function AdminDashboardPage() {
             </Card>
 
             <Card>
-              <CardHeader><CardTitle>User Account Controls</CardTitle></CardHeader>
-              <CardContent className="space-y-2 text-xs max-h-64 overflow-y-auto">
+              <CardHeader>
+                <CardTitle>User Account Controls</CardTitle>
+                <CardDescription>
+                  Admins and Trusted creators publish vems live right away. New public signups stay in /moderation until you approve or trust them.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2 text-xs max-h-72 overflow-y-auto">
                 {overview.profiles.map((p) => (
-                  <div key={p.id} className="flex items-center justify-between gap-2 border-b border-[var(--border-soft)] py-2">
-                    <div>
-                      <span className="text-[var(--ink-primary)] font-medium">{p.displayName}</span>
-                      <span className="block font-mono-tech text-[11px] text-[var(--ink-secondary)]">{p.role} · {p.accountStatus}</span>
+                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-soft)] py-2">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[var(--ink-primary)] font-medium">{p.displayName}</span>
+                        {p.role === "moderator" && <Badge variant="acid">Trusted</Badge>}
+                        {p.role === "admin" && <Badge variant="amber">Admin</Badge>}
+                      </div>
+                      <span className="block font-mono-tech text-[11px] text-[var(--ink-secondary)]">
+                        {p.role} · {p.accountStatus}
+                      </span>
                     </div>
                     {p.role !== "admin" && (
-                      <div className="flex gap-1">
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          size="sm"
+                          variant={p.role === "moderator" ? "outline" : "acid"}
+                          onClick={() =>
+                            void ghostApi
+                              .setUserRole(
+                                p.id,
+                                p.role === "moderator" ? "user" : "moderator",
+                                p.role === "moderator" ? "Revoked trusted publisher" : "Granted trusted live publishing"
+                              )
+                              .then(async () => {
+                                setStatusMsg(
+                                  p.role === "moderator"
+                                    ? `Removed trusted publishing for ${p.displayName}.`
+                                    : `${p.displayName} can now publish vems live immediately.`
+                                );
+                                await load();
+                              })
+                          }
+                        >
+                          <ShieldCheck className="h-3 w-3" />
+                          {p.role === "moderator" ? "Remove Trust" : "Make Trusted"}
+                        </Button>
                         <Button
                           size="sm"
                           variant="outline"

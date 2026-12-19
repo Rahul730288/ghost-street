@@ -237,6 +237,38 @@ Deno.serve(async (req) => {
     return jsonResponse({ profile: data });
   }
 
+  if (body.action === "set_user_role") {
+    if (actor.role !== "admin") return jsonResponse({ error: "Admin role required" }, 403);
+    const { targetUserId, role, reason } = body;
+    if (!["user", "moderator"].includes(role)) {
+      return jsonResponse({ error: "Role must be 'user' or 'moderator'." }, 400);
+    }
+    const { data: existingTarget } = await admin
+      .from("profiles")
+      .select("id, role")
+      .eq("id", targetUserId)
+      .single();
+    if (!existingTarget) return jsonResponse({ error: "User not found." }, 404);
+    if (existingTarget.role === "admin") {
+      return jsonResponse({ error: "Admin roles cannot be modified here." }, 409);
+    }
+    const { data, error } = await admin
+      .from("profiles")
+      .update({ role })
+      .eq("id", targetUserId)
+      .select()
+      .single();
+    if (error) return jsonResponse({ error: error.message }, 400);
+    await admin.from("audit_logs").insert({
+      actor_id: actor.id,
+      action: `user_role_${role}`,
+      entity_type: "profile",
+      entity_id: targetUserId,
+      metadata: { reason: reason || `Trusted status set to ${role}` },
+    });
+    return jsonResponse({ profile: data });
+  }
+
   if (body.action === "create_launch_zone") {
     if (actor.role !== "admin") return jsonResponse({ error: "Admin role required" }, 403);
     const slug = `${body.city}-${body.name}`.toLowerCase().replace(/[^a-z0-9]+/g, "-");

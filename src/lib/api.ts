@@ -455,6 +455,7 @@ export const ghostApi = {
 
       return invokeEdge<{
         ok: boolean;
+        publishedImmediately?: boolean;
         audioMeta: { durationSeconds: number; mimeType: string; fileSizeBytes: number; checksumSha256: string };
       }>("upload-capsule", {
         action: "register_audio",
@@ -482,6 +483,7 @@ export const ghostApi = {
     if (!res.ok) throw new Error(data?.error || "Audio upload failed");
     return data as {
       ok: boolean;
+      publishedImmediately?: boolean;
       audioMeta: { durationSeconds: number; mimeType: string; fileSizeBytes: number; checksumSha256: string };
     };
   },
@@ -998,6 +1000,21 @@ export const ghostApi = {
     return apiFetch<{ profile: UserProfile }>(`/admin/users/${encodeURIComponent(userId)}/status`, {
       method: "POST",
       body: JSON.stringify({ action, reason }),
+    });
+  },
+
+  async setUserRole(userId: string, role: "user" | "moderator", reason = "Trusted creator role update") {
+    if (isSupabaseConfigured()) {
+      return invokeEdge<{ profile: UserProfile }>("admin-moderation", {
+        action: "set_user_role",
+        targetUserId: userId,
+        role,
+        reason,
+      });
+    }
+    return apiFetch<{ profile: UserProfile }>(`/admin/users/${encodeURIComponent(userId)}/role`, {
+      method: "POST",
+      body: JSON.stringify({ role, reason }),
     });
   },
 

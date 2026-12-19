@@ -982,6 +982,8 @@ export function CreateCapsulePage() {
   const [submitMode, setSubmitMode] = useState<"pending" | "draft">("pending");
   const [error, setError] = useState<string | null>(null);
   const [createdId, setCreatedId] = useState<string | null>(null);
+  const [publishedLive, setPublishedLive] = useState(false);
+  const isTrustedCreator = Boolean(user && (user.role === "admin" || user.role === "moderator"));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -1055,14 +1057,16 @@ export function CreateCapsulePage() {
         submitForModeration: submitMode === "pending",
       });
 
-      await ghostApi.uploadCapsuleAudio(
+      const audioRes = await ghostApi.uploadCapsuleAudio(
         created.capsule.id,
         draft.audioBlob,
         draft.audioDurationSeconds || 5
       );
 
+      const liveNow = Boolean(audioRes.publishedImmediately);
+      setPublishedLive(liveNow);
       setCreatedId(created.capsule.id);
-      toast.success("Vem uploaded to private review storage");
+      toast.success(liveNow ? "Live on Vanrah! Your drop is discoverable now." : "Vem uploaded to private review storage");
       resetDraft();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
@@ -1076,20 +1080,37 @@ export function CreateCapsulePage() {
       <div className="mx-auto max-w-2xl px-4 py-12 space-y-5">
         <Card>
           <CardHeader>
-            <Badge variant="acid" className="w-fit mb-2">Saved Privately</Badge>
-            <CardTitle className="text-3xl">Voice Drop Received</CardTitle>
+            <Badge variant="acid" className="w-fit mb-2">
+              {publishedLive ? "Live Immediately" : "Saved Privately"}
+            </Badge>
+            <CardTitle className="text-3xl">
+              {publishedLive ? "Vem Published Live!" : "Voice Drop Received"}
+            </CardTitle>
             <CardDescription>
-              Your audio is safely stored in private review storage. Once a moderator checks safety and
-              public placement, your vem goes live on Vanrah.
+              {publishedLive
+                ? "Because your account has trusted creator publishing, this voice drop is already live and discoverable at the spot."
+                : "Your audio is safely stored in private review storage. Once a moderator checks safety and public placement, your vem goes live on Vanrah."}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
+            {publishedLive && (
+              <Link to="/radar">
+                <Button variant="acid">Open Radar Now</Button>
+              </Link>
+            )}
             <Link to="/my-capsules">
-              <Button>View My Drops &amp; Backup</Button>
+              <Button variant={publishedLive ? "outline" : "default"}>View My Drops &amp; Backup</Button>
             </Link>
-            <Link to="/radar">
-              <Button variant="outline">Explore Voices</Button>
-            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setCreatedId(null);
+                setPublishedLive(false);
+              }}
+            >
+              Drop Another Vem
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -1101,9 +1122,14 @@ export function CreateCapsulePage() {
       <ComposerSubNav active="hub" />
 
       <div className="space-y-1">
-        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
-          Drop a Vem
-        </h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
+            Drop a Vem
+          </h1>
+          {isTrustedCreator && (
+            <Badge variant="acid">Trusted Creator · Publishes Live</Badge>
+          )}
+        </div>
         <p className="text-sm text-[var(--ink-secondary)]">
           Record in one minute, stamp today's real weather or any custom timer, and leave it for someone to find.
         </p>
@@ -1305,7 +1331,7 @@ export function CreateCapsulePage() {
               variant={submitMode === "pending" ? "default" : "outline"}
               onClick={() => setSubmitMode("pending")}
             >
-              Publish (Moderated)
+              {isTrustedCreator ? "Publish Live Now" : "Publish (Moderated)"}
             </Button>
             <Button
               type="button"
@@ -1322,7 +1348,9 @@ export function CreateCapsulePage() {
             {submitting
               ? "Uploading..."
               : submitMode === "pending"
-                ? "Submit Vem"
+                ? isTrustedCreator
+                  ? "Drop Vem Live"
+                  : "Submit Vem"
                 : "Save Private Draft"}
           </Button>
         </div>
