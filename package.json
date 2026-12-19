@@ -17,8 +17,11 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
+    "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "embla-carousel-react": "^8.6.0",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",
@@ -27,18 +30,19 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
+    "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
-    "three": "^0.187.0"
+    "vaul": "^1.1.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.3",
+    "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^22.15.0",
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",

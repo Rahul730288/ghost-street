@@ -80,13 +80,13 @@ export function NearbyEchoesPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-white/12 bg-[#06080d]/78 backdrop-blur-xl p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl vanrah-card p-5">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight">
-            NEARBY ECHOES // {demoMode ? "DEMO" : "LIVE"}
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink-primary)]">
+            Nearby Vems · {demoMode ? "Demo" : "Live"}
           </h1>
-          <p className="text-xs font-mono-tech text-[#7a889b] mt-0.5">
-            COARSE SECTOR &amp; MHz BANDS · NO EXACT COORDINATES EXPOSED
+          <p className="text-xs text-[var(--ink-secondary)] mt-0.5">
+            Coarse sector &amp; MHz bands · Exact spot stays hidden
           </p>
         </div>
 
@@ -103,15 +103,15 @@ export function NearbyEchoesPage() {
 
       <RadioFrequencyDial />
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/12 bg-[#06080d]/75 backdrop-blur-xl p-3 text-xs font-mono-tech">
-        <span className="inline-flex items-center gap-1.5 text-[#3de8ff]">
-          <Filter className="h-3.5 w-3.5" /> FILTER:
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl vanrah-card p-3.5 text-xs">
+        <span className="inline-flex items-center gap-1.5 font-semibold text-[#16A357]">
+          <Filter className="h-3.5 w-3.5" /> Filter:
         </span>
         <select
           aria-label="Filter by category"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="rounded border border-white/15 bg-[#0b0f17] px-2.5 py-1.5 text-[#edf2f7]"
+          className="rounded-xl border border-[var(--border-soft)] bg-[var(--bg-surface-solid)] px-3 py-1.5 text-[var(--ink-primary)]"
         >
           <option value="all">All categories</option>
           {CAPSULE_CATEGORIES.map((c) => (
@@ -122,26 +122,26 @@ export function NearbyEchoesPage() {
           aria-label="Filter by unlock rule"
           value={unlockFilter}
           onChange={(e) => setUnlockFilter(e.target.value)}
-          className="rounded border border-white/15 bg-[#0b0f17] px-2.5 py-1.5 text-[#edf2f7]"
+          className="rounded-xl border border-[var(--border-soft)] bg-[var(--bg-surface-solid)] px-3 py-1.5 text-[var(--ink-primary)]"
         >
           <option value="all">All unlock rules</option>
           <option value="always">Open on Discovery</option>
-          <option value="weather">Weather-Locked</option>
-          <option value="time_window">Night Window (01:00–03:00)</option>
-          <option value="one_year">1-Year Time Capsule</option>
-          <option value="three_year">3-Year Time Capsule</option>
+          <option value="weather">Live Sky Sealed</option>
+          <option value="time_window">Daily Custom Hours</option>
+          <option value="one_year">1-Year Vault</option>
+          <option value="three_year">3-Year Vault</option>
           <option value="custom_date">Custom Future Date</option>
         </select>
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-[#ff9a3c]/50 bg-[#06080d]/85 p-3 text-xs text-[#ff9a3c]">
+        <div role="alert" className="rounded-2xl border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-600">
           {error}
         </div>
       )}
 
       {loading ? (
-        <p className="text-xs font-mono-tech text-[#3de8ff]">TUNING SECTOR FREQUENCIES...</p>
+        <p className="text-xs font-semibold text-[#16A357]">Scanning nearby frequencies...</p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {filtered.map((item) => (
@@ -155,27 +155,29 @@ export function NearbyEchoesPage() {
                 </div>
                 <CardTitle className="pt-2">{item.title}</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3 text-xs text-[#7a889b]">
+              <CardContent className="space-y-3 text-xs text-[var(--ink-secondary)]">
                 <p>{unlockTypeLabel(item.unlockType, item.weatherCondition)}</p>
                 {item.hintPreview && (
-                  <p className="font-mono-tech text-[#edf2f7]">“{item.hintPreview}”</p>
+                  <p className="rounded-xl bg-[var(--bg-subtle)] p-2.5 italic text-[var(--ink-primary)]">
+                    “{item.hintPreview}”
+                  </p>
                 )}
-                <div className="flex items-center justify-between pt-2">
+                <div className="flex items-center justify-between pt-1">
                   <Link
                     to="/radar"
                     onClick={() => setSelectedSignalId(item.id)}
-                    className="inline-flex items-center gap-1 text-[#3de8ff] hover:underline font-mono-tech"
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#16A357] hover:underline"
                   >
                     <Radio className="h-3.5 w-3.5" />
-                    TRACK IN 3D
+                    Inspect Signal
                   </Link>
                   {item.withinDiscoveryRange ? (
                     <Link to={`/discover/${item.id}`}>
-                      <Button size="sm" variant="acid">OPEN TAPE</Button>
+                      <Button size="sm" variant="acid">Open Vem</Button>
                     </Link>
                   ) : (
-                    <Link to={`/countdown/${item.id}`} className="text-[#edf2f7] hover:text-[#3de8ff] font-mono-tech">
-                      SEAL STATUS →
+                    <Link to={`/countdown/${item.id}`} className="font-semibold text-[var(--ink-primary)] hover:text-[#16A357]">
+                      Seal Status →
                     </Link>
                   )}
                 </div>

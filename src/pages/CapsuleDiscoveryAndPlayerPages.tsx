@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import confetti from "canvas-confetti";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   ChevronDown,
@@ -70,6 +72,18 @@ export function CapsuleDiscoveryPage() {
       if (res.audioAuthorized) {
         const url = res.signedAudioUrl || (await ghostApi.fetchProtectedAudioObjectUrl(id));
         setAudioUrl(url);
+        toast.success("Vem unlocked");
+        if (
+          typeof window !== "undefined" &&
+          !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+        ) {
+          void confetti({
+            particleCount: 44,
+            spread: 64,
+            origin: { y: 0.65 },
+            colors: ["#16A357", "#B4F0CB", "#FAD9E3", "#D46B8B"],
+          });
+        }
         await loadCapsule();
       }
     } catch (err) {

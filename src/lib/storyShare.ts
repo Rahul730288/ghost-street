@@ -99,9 +99,13 @@ export async function generateDecryptedStoryCard(input: StoryCardInput): Promise
   ctx.lineTo(988, 1690);
   ctx.stroke();
 
-  ctx.fillStyle = "#9C3E57";
-  ctx.font = "500 54px 'Barlow Condensed', 'Arial Narrow', sans-serif";
-  ctx.fillText("Vãņřáh", 92, 1768);
+  ctx.fillStyle = "#0C1A12";
+  ctx.font = "italic 600 58px 'Cormorant Garamond', Georgia, serif";
+  ctx.fillText("Vanrah", 92, 1768);
+  ctx.fillStyle = "#D46B8B";
+  ctx.beginPath();
+  ctx.arc(266, 1756, 5, 0, Math.PI * 2);
+  ctx.fill();
 
   ctx.fillStyle = "#486053";
   ctx.font = "500 24px sans-serif";

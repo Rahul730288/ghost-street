@@ -1,5 +1,6 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { CapsuleComposerProvider } from "@/context/CapsuleComposerContext";
 import { WorldProvider } from "@/context/WorldContext";
@@ -93,6 +94,7 @@ export function AppRoutes() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        <Toaster position="top-center" richColors closeButton />
       </Layout>
     </WorldProvider>
   );

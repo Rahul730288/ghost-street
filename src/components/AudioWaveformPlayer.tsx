@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Pause, Play, Share2, Volume2, VolumeX, Check } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useWorld } from "@/context/WorldContext";
 import { soundEngine } from "@/lib/soundEngine";
@@ -165,14 +166,16 @@ export function AudioWaveformPlayer({
           files: [file],
         });
         setShareStatus("Shared 9:16 Story Card");
+        toast.success("Story card shared");
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = "ghost-street-story-card.png";
+        a.download = "vanrah-story-card.png";
         a.click();
         URL.revokeObjectURL(url);
         setShareStatus("Saved 9:16 Story Card PNG");
+        toast.success("Saved 9:16 Story Card PNG");
       }
     } catch {
       setShareStatus("Share cancelled or unsupported");

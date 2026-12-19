@@ -1,6 +1,6 @@
 # Third-Party Licenses & Open-Source Attributions
 
-All direct npm dependencies, weather data sources, and optional local tools inspected as of **December 18, 2026**. Zero proprietary templates, paid stock photos, or commercial-restricted APIs are bundled.
+All direct npm dependencies, weather data sources, and optional local tools verified in `package.json` as of **December 19, 2026**. Zero proprietary templates, paid stock photos, or commercial-restricted APIs are bundled.
 
 ## Frontend & Tooling Packages (npm)
 
@@ -13,12 +13,15 @@ All direct npm dependencies, weather data sources, and optional local tools insp
 | `tailwindcss` | 4.3.5 | MIT | Utility CSS framework | https://github.com/tailwindlabs/tailwindcss |
 | `@tailwindcss/vite` | 4.3.5 | MIT | Tailwind v4 Vite plugin | https://github.com/tailwindlabs/tailwindcss |
 | `radix-ui` | 1.9.1 | MIT | Accessible UI primitives (shadcn/ui pattern) | https://github.com/radix-ui/primitives |
-| `motion` | 15.0.3 | MIT | Motion for React animations | https://github.com/motiondivision/motion |
+| `motion` | 15.0.3 | MIT | Motion for React UI transitions | https://github.com/motiondivision/motion |
+| `sonner` | 2.0.8 | MIT | Crisp toast notifications | https://github.com/emilkowalski/sonner |
+| `cmdk` | 1.1.1 | MIT | Instant `⌘K` search & command palette | https://github.com/pacocoursey/cmdk |
+| `vaul` | 1.1.2 | MIT | Physics-backed swipeable mobile drawers | https://github.com/emilkowalski/vaul |
+| `embla-carousel-react` | 8.6.0 | MIT | Fluid touch carousel for vems & guides | https://github.com/davidjerleke/embla-carousel |
+| `canvas-confetti` | 1.9.4 | ISC | Subtle unlock celebration micro-confetti | https://github.com/catdad/canvas-confetti |
 | `lucide-react` | 1.94.0 | ISC | Minimal vector icons | https://github.com/lucide-icons/lucide |
 | `@supabase/supabase-js` | 2.120.1 | MIT | Supabase client SDK | https://github.com/supabase/supabase-js |
 | `react-router-dom` | 7.18.8 | MIT | Client routing | https://github.com/remix-run/react-router |
-| `three` | 0.187.0 | MIT | WebGL 3D holographic radar, hero & audio orb | https://github.com/mrdoob/three.js |
-| `@types/three` | 0.187.0 | MIT | TypeScript definitions for Three.js | https://github.com/DefinitelyTyped/DefinitelyTyped |
 | `qrcode` | 1.5.4 | MIT | QR SVG plaque generation | https://github.com/soldair/node-qrcode |
 | `jsqr` | 1.4.0 | Apache-2.0 | Pure-JS camera QR frame decoding | https://github.com/cozmo/jsQR |
 | `class-variance-authority` | 0.7.1 | Apache-2.0 | Component variant styling | https://github.com/joe-bell/cva |

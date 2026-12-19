@@ -11,6 +11,7 @@ import {
   MapPinOff,
   CircleDot,
 } from "lucide-react";
+import { toast } from "sonner";
 import { ghostApi, type RadarSignal } from "@/lib/api";
 import { useWorld } from "@/context/WorldContext";
 import { GhostRadarCanvas } from "@/components/GhostRadarCanvas";
@@ -34,7 +35,7 @@ export function RadarPage() {
   } = useWorld();
 
   const [demoMode, setDemoMode] = useState(true);
-  const [show2DScope, setShow2DScope] = useState(false);
+  const [show2DScope, setShow2DScope] = useState(true);
   const [demoPos, setDemoPos] = useState(DEMO_ORIGIN);
   const [scanning, setScanning] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<string>("SCANNING SECTOR");
@@ -64,8 +65,11 @@ export function RadarPage() {
 
         const inRangeIds = (res.signals || []).filter((s) => s.withinDiscoveryRange).map((s) => s.id);
         const newlyLocked = inRangeIds.some((id) => !prevLockIdsRef.current.has(id));
-        if (newlyLocked && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-          navigator.vibrate([35, 30, 55]);
+        if (newlyLocked) {
+          toast.success("Vem within 25m range — ready to open");
+          if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+            navigator.vibrate([35, 30, 55]);
+          }
         }
         prevLockIdsRef.current = new Set(inRangeIds);
         setGpsError(null);

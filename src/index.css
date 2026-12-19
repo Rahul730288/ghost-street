@@ -1,60 +1,64 @@
 @import "tailwindcss";
 
 @theme {
-  --font-brand: "Barlow Condensed", "Arial Narrow", "DM Sans", sans-serif;
-  --font-display: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif-brand: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-display: "Syne", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
   --bg-canvas: #FFFFFF;
-  --bg-canvas-2: #EEF9F2;
-  --bg-blush-whisper: rgba(248, 198, 214, 0.24);
-  --bg-surface: rgba(255, 255, 255, 0.88);
+  --bg-canvas-2: #F0FAF4;
+  --bg-blush-whisper: rgba(248, 198, 214, 0.28);
+  --bg-surface: rgba(255, 255, 255, 0.78);
   --bg-surface-solid: #FFFFFF;
-  --bg-subtle: #EAF7EF;
+  --bg-subtle: #EDF8F1;
   --ink-primary: #0C1A12;
-  --ink-brand: #9C3E57;
-  --ink-secondary: #486053;
-  --ink-muted: #70887A;
+  --ink-brand: #0E1D15;
+  --ink-secondary: #4B6255;
+  --ink-muted: #768E80;
   --border-soft: rgba(12, 26, 18, 0.08);
-  --border-strong: rgba(22, 163, 87, 0.24);
+  --border-glass: rgba(255, 255, 255, 0.86);
+  --border-strong: rgba(22, 163, 87, 0.26);
   --accent-coral: #16A357;
   --accent-coral-hover: #128949;
   --accent-mint: #B4F0CB;
   --accent-mint-deep: #7FE3A7;
   --accent-blush: #F29CB5;
+  --accent-blush-deep: #D46B8B;
   --accent-blush-soft: #FCE8EE;
   --accent-cobalt: #0E7C5B;
   --accent-emerald: #16A357;
   --accent-amber: #1F8A59;
-  --shadow-card: 0 14px 40px -14px rgba(22, 163, 87, 0.14), 0 4px 16px -8px rgba(242, 156, 181, 0.16);
+  --shadow-card: 0 18px 44px -18px rgba(12, 26, 18, 0.14), 0 6px 20px -10px rgba(242, 156, 181, 0.20);
 }
 
 [data-theme="night"] {
-  --bg-canvas: #0D1712;
-  --bg-canvas-2: #14231C;
-  --bg-blush-whisper: rgba(242, 156, 181, 0.12);
-  --bg-surface: rgba(19, 34, 27, 0.88);
-  --bg-surface-solid: #16261E;
-  --bg-subtle: #1D3328;
+  --bg-canvas: #0B1410;
+  --bg-canvas-2: #12211A;
+  --bg-blush-whisper: rgba(242, 156, 181, 0.14);
+  --bg-surface: rgba(18, 32, 25, 0.84);
+  --bg-surface-solid: #15251D;
+  --bg-subtle: #1C3227;
   --ink-primary: #F2FBF5;
-  --ink-brand: #F4B6C9;
+  --ink-brand: #F4FBF6;
   --ink-secondary: #A9CBB6;
-  --ink-muted: #789985;
-  --border-soft: rgba(180, 240, 203, 0.12);
-  --border-strong: rgba(180, 240, 203, 0.28);
+  --ink-muted: #7A9B87;
+  --border-soft: rgba(180, 240, 203, 0.14);
+  --border-glass: rgba(180, 240, 203, 0.22);
+  --border-strong: rgba(180, 240, 203, 0.30);
   --accent-coral: #6EE7A2;
   --accent-coral-hover: #8CF0B6;
   --accent-mint: #214533;
   --accent-mint-deep: #3FB979;
   --accent-blush: #F5B2C6;
+  --accent-blush-deep: #F5B2C6;
   --accent-blush-soft: rgba(242, 156, 181, 0.18);
   --accent-cobalt: #6EE7A2;
   --accent-emerald: #6EE7A2;
   --accent-amber: #86E6B2;
-  --shadow-card: 0 16px 46px -16px rgba(0, 0, 0, 0.55);
+  --shadow-card: 0 22px 54px -16px rgba(0, 0, 0, 0.55);
 }
 
 @layer base {
@@ -68,7 +72,7 @@
 
   body {
     background:
-      radial-gradient(circle at 86% 14%, var(--bg-blush-whisper) 0%, rgba(255, 255, 255, 0) 42%),
+      radial-gradient(circle at 86% 12%, var(--bg-blush-whisper) 0%, rgba(255, 255, 255, 0) 44%),
       linear-gradient(180deg, var(--bg-canvas) 0%, var(--bg-canvas-2) 100%);
     color: var(--ink-primary);
     min-height: 100dvh;
@@ -81,14 +85,14 @@
   }
 }
 
-.font-brand {
-  font-family: var(--font-brand);
+.font-serif-brand {
+  font-family: var(--font-serif-brand);
 }
 
 .font-display,
 .font-editorial {
   font-family: var(--font-display);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
 }
 
 .font-mono-tech {
@@ -96,14 +100,36 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Crisp frosted white-mint glass surface with subtle blush sheen */
+/* Crisp Dribbble-style frosted editorial surfaces */
 .vanrah-card,
 .sooril-glass {
   background: var(--bg-surface);
-  border: 1px solid var(--border-soft);
+  border: 1px solid var(--border-glass);
   box-shadow: var(--shadow-card);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.vanrah-bento-glass {
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 20px 44px -18px rgba(12, 26, 18, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+}
+
+[data-theme="night"] .vanrah-bento-glass {
+  background: rgba(18, 32, 25, 0.72);
+  border: 1px solid rgba(180, 240, 203, 0.22);
+  box-shadow: 0 24px 54px -16px rgba(0, 0, 0, 0.6);
+}
+
+/* Soft edge mask so 2D anime portrait melts behind bottom frosted bento cards */
+.hero-art-fade {
+  -webkit-mask-image: linear-gradient(to bottom, #000 74%, rgba(0, 0, 0, 0.65) 89%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 74%, rgba(0, 0, 0, 0.65) 89%, transparent 100%);
 }
 
 @keyframes soundEqBar {
