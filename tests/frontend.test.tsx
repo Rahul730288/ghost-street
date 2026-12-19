@@ -3,7 +3,7 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { LandingPage } from "../src/pages/LandingPage";
 import { GhostRadarCanvas } from "../src/components/GhostRadarCanvas";
-import { SpotlightTour } from "../src/components/SpotlightTour";
+import { VemStoryGuide } from "../src/components/VemStoryGuide";
 import { AppRoutes } from "../src/App";
 import { AuthProvider } from "../src/context/AuthContext";
 import { CapsuleComposerProvider } from "../src/context/CapsuleComposerContext";
@@ -21,7 +21,7 @@ function renderAppAt(route: string) {
   );
 }
 
-describe("Sooril UI, Interactive 3D World Fallback, Coach-Mark Tour & Flows", () => {
+describe("Vanrah UI, Liquid 3D Vem Sphere, Story Guide & Flows", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.stubGlobal(
@@ -77,10 +77,10 @@ describe("Sooril UI, Interactive 3D World Fallback, Coach-Mark Tour & Flows", ()
                 sourceKind: "observation",
                 providerName: "NOAA",
                 condition: "clear",
-                temperatureC: 25,
+                temperatureC: 27,
                 isRaining: false,
                 isFoggy: false,
-                summary: "Clear Sky · 25°C",
+                summary: "Clear Sky · 27°C",
               },
             }),
             { status: 200, headers: { "Content-Type": "application/json" } }
@@ -94,7 +94,7 @@ describe("Sooril UI, Interactive 3D World Fallback, Coach-Mark Tour & Flows", ()
     );
   });
 
-  it("renders warm daylight Sooril Landing Page with Start Exploring & Drop a Voice CTAs", () => {
+  it("renders minimal white-and-mint Vanrah Landing Page with Find vems & Drop a vem CTAs", () => {
     render(
       <MemoryRouter>
         <WorldProvider>
@@ -102,13 +102,12 @@ describe("Sooril UI, Interactive 3D World Fallback, Coach-Mark Tour & Flows", ()
         </WorldProvider>
       </MemoryRouter>
     );
-    expect(screen.getByText(/Leave a voice\./i)).toBeInTheDocument();
-    expect(screen.getByText(/Let the place keep it\./i)).toBeInTheDocument();
-    expect(screen.getByText("Start Exploring")).toBeInTheDocument();
-    expect(screen.getByText("Drop a Voice")).toBeInTheDocument();
+    expect(screen.getByText(/hide a/i)).toBeInTheDocument();
+    expect(screen.getByText("Find vems")).toBeInTheDocument();
+    expect(screen.getByText("Drop a vem")).toBeInTheDocument();
   });
 
-  it("renders circular Sooril radar SVG without pin maps or exact coordinate text", () => {
+  it("renders circular Vanrah vem scanner SVG without pin maps or exact coordinate text", () => {
     render(
       <GhostRadarCanvas
         signals={[
@@ -135,14 +134,14 @@ describe("Sooril UI, Interactive 3D World Fallback, Coach-Mark Tour & Flows", ()
         demoMode={true}
       />
     );
-    expect(screen.getByRole("img", { name: /Sooril acoustic radar/i })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Vanrah vem scanner/i })).toBeInTheDocument();
     expect(screen.getByText("DEMO SIGNAL FIELD")).toBeInTheDocument();
   });
 
-  it("renders Explore RadarPage with FM Band Tuner, bottom dock, and Demo Walk", async () => {
+  it("renders Find Vems (Demo) RadarPage with FM Band Tuner and bottom dock", async () => {
     renderAppAt("/radar");
     await waitFor(() => {
-      expect(screen.getByText(/Explore Voices \(Demo\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Find Vems \(Demo\)/i)).toBeInTheDocument();
     });
     expect(screen.getByText("FM BAND TUNER")).toBeInTheDocument();
     expect(screen.getByLabelText("Mobile quick game dock")).toBeInTheDocument();
@@ -151,10 +150,10 @@ describe("Sooril UI, Interactive 3D World Fallback, Coach-Mark Tour & Flows", ()
     });
   });
 
-  it("renders Create Capsule studio with Wait Timer (Y/M/D/H/Min), Custom Daily Hours & Live Weather Seal", async () => {
+  it("renders Create Vem studio with Wait Timer (Y/M/D/H/Min), Custom Daily Hours & Live Weather Seal", async () => {
     renderAppAt("/create");
     await waitFor(() => {
-      expect(screen.getByText("Drop a Voice")).toBeInTheDocument();
+      expect(screen.getByText("Drop a Vem")).toBeInTheDocument();
     });
     fireEvent.click(screen.getByText("Wait timer / date"));
     expect(screen.getByText("5 min")).toBeInTheDocument();
@@ -169,20 +168,20 @@ describe("Sooril UI, Interactive 3D World Fallback, Coach-Mark Tour & Flows", ()
     expect(screen.getByText(/Stamped with Live Sky/i)).toBeInTheDocument();
   });
 
-  it("steps through the YouTube-style SpotlightTour coach marks", () => {
+  it("steps through the Locket-style VemStoryGuide cards cleanly", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <WorldProvider>
-          <SpotlightTour forceOpen={true} />
+          <VemStoryGuide forceOpen={true} />
         </WorldProvider>
       </MemoryRouter>
     );
 
-    expect(screen.getByText("Spin & tap the sound monument")).toBeInTheDocument();
+    expect(screen.getByText("A vem is a voice hidden at a real spot.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
-    expect(screen.getByText("Automatic regional weather")).toBeInTheDocument();
+    expect(screen.getByText("Three taps. Total control.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
-    expect(screen.getByText("Explore voices around you")).toBeInTheDocument();
+    expect(screen.getByText("Ready to hunt your first vem?")).toBeInTheDocument();
   });
 
   it("protects Admin/Moderation routes and renders legal & capsule routes cleanly", async () => {

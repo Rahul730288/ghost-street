@@ -8,10 +8,10 @@ export function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-10">
       <div className="space-y-3">
-        <Badge variant="amber">About Sooril</Badge>
-        <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight">Leave a voice. Let the place keep it.</h1>
+        <Badge variant="amber">About Vanrah</Badge>
+        <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight">Hide a vem. Let someone find it.</h1>
         <p className="text-base text-[var(--ink-secondary)] leading-relaxed">
-          Sooril turns ordinary streets, benches, and corners into living audio time capsules — sealed
+          Vanrah turns ordinary streets, benches, and corners into hidden audio notes called vems — sealed
           by real local weather, custom daily hours, or your exact countdown from minutes to years.
         </p>
       </div>
@@ -39,7 +39,7 @@ export function AboutPage() {
           </CardHeader>
           <CardContent className="text-sm text-[#8E9289] space-y-2 leading-relaxed">
             <p>
-              Rather than launching empty worldwide, Sooril starts with a curated Indian
+              Rather than launching empty worldwide, Vanrah starts with a curated Indian
               pedestrian launch zone alongside a clearly labelled Demo Mode simulation field so
               first-time explorers can immediately test every mechanic.
             </p>
@@ -60,7 +60,7 @@ export function AboutPage() {
         </CardHeader>
         <CardContent className="text-sm text-[var(--ink-secondary)] space-y-2 leading-relaxed">
           <p>
-            Sooril is built to run at ₹0 using Cloudflare Pages Free and Supabase Free
+            Vanrah is built to run at ₹0 using Cloudflare Pages Free and Supabase Free
             (500 MB database, 1 GB file storage). Free-tier projects automatically pause after 7
             days without database traffic and do not carry paid-tier permanence SLAs.
           </p>
@@ -81,7 +81,7 @@ export function OnboardingPage() {
         <Badge variant="acid">First-Time Explorer Briefing</Badge>
         <h1 className="font-editorial text-4xl">How permissions & launch zones work.</h1>
         <p className="text-sm text-[#B5B8AF] leading-relaxed">
-          Sooril never asks for device permissions silently or tracks you in the background.
+          Vanrah never asks for device permissions silently or tracks you in the background.
           Here is every sensor we may request and why.
         </p>
       </div>
@@ -101,7 +101,7 @@ export function OnboardingPage() {
           {
             icon: Camera,
             title: "Camera (QR Scanner)",
-            why: "Only requested when scanning a physical Sooril tag on the Scan page. Manual entry is always available.",
+            why: "Only requested when scanning a physical Vanrah tag on the Scan page. Manual entry is always available.",
           },
         ].map((item) => {
           const Icon = item.icon;

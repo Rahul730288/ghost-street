@@ -1,71 +1,59 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Mic, Sparkles } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { useWorld } from "@/context/WorldContext";
-import { Button } from "@/components/ui/button";
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const { triggerSonarPing, weatherLabel, tempLabel } = useWorld();
+  const { triggerSonarPing } = useWorld();
 
-  function handleExplore() {
+  function handleFindVems() {
     triggerSonarPing(0, 0, true);
     navigate("/radar");
   }
 
   return (
-    <div className="relative min-h-[calc(100dvh-3.75rem)] flex flex-col justify-between px-4 pb-24 pt-5 sm:px-10 sm:pb-28 pointer-events-none">
-      {/* Subtle Top Greeting Pill */}
-      <div className="mx-auto w-full max-w-7xl flex items-center justify-between">
-        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full sooril-glass px-3.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)]">
-          <span className="h-2 w-2 rounded-full bg-[var(--accent-emerald)]" />
-          <span>Drag to spin · Tap rings to ripple</span>
-        </div>
+    <div className="relative min-h-[calc(100dvh-4rem)] flex flex-col justify-between px-4 pb-24 pt-5 sm:px-8 sm:pb-28 pointer-events-none">
+      {/* Subtle Top Micro-Hint — Leaves Center 3D Liquid Sphere 100% Open */}
+      <div className="mx-auto w-full max-w-6xl flex justify-center">
         <button
           type="button"
           onClick={() => triggerSonarPing(0, 0, true)}
-          className="pointer-events-auto hidden sm:inline-flex items-center gap-1.5 rounded-full sooril-glass px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-coral)] hover:scale-[1.03] transition-transform cursor-pointer"
+          className="pointer-events-auto inline-flex items-center gap-2 rounded-full vanrah-card px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer transition-transform hover:scale-[1.03]"
         >
-          <Sparkles className="h-3.5 w-3.5" />
-          Send Ripple
+          <span className="h-2 w-2 rounded-full bg-[#16A357] animate-pulse" />
+          tap the bubble to ripple
         </button>
       </div>
 
-      {/* Bottom Editorial Hero Anchor (center 3D monument stays completely open!) */}
-      <div className="mx-auto w-full max-w-7xl flex flex-col items-start justify-end">
-        <div className="pointer-events-auto max-w-lg rounded-3xl sooril-glass p-5 sm:p-7 space-y-3.5">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--accent-coral)]">
-            <span>sooril</span>
-            <span className="text-[var(--ink-muted)]">·</span>
-            <span className="text-[var(--ink-secondary)]">
-              Live sky: {weatherLabel}{tempLabel !== "—" ? ` ${tempLabel}` : ""}
-            </span>
-          </div>
-
-          <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-[-0.04em] leading-[1.02] text-[var(--ink-primary)]">
-            Leave a voice.
-            <span className="block text-[var(--accent-coral)]">
-              Let the place keep it.
-            </span>
+      {/* Slim Bottom Pill Hero — Zero giant boxes covering the 3D liquid sphere! */}
+      <div className="mx-auto w-full max-w-xl pointer-events-auto text-center space-y-3">
+        <div className="space-y-1">
+          <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-[-0.045em] leading-[1.0] text-[var(--ink-primary)]">
+            hide a <span className="text-[#16A357]">vem</span>.
           </h1>
-
-          <p className="text-sm sm:text-base text-[var(--ink-secondary)] leading-relaxed max-w-md">
-            Drop audio memories locked to a real spot, the live weather right now, any time of day,
-            or your own timer from minutes to years.
+          <p className="text-sm sm:text-base font-medium text-[var(--ink-secondary)]">
+            voices locked to real places, live sky, or any timer.
           </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <Button type="button" size="lg" onClick={handleExplore}>
-              Start Exploring
-              <ArrowRight className="h-4 w-4" />
-            </Button>
+        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={handleFindVems}
+            className="inline-flex items-center gap-2 rounded-full bg-[#0C1A12] px-6 py-3 text-sm font-bold text-white shadow-[0_12px_28px_-8px_rgba(12,26,18,0.45)] hover:scale-[1.03] transition-transform cursor-pointer"
+          >
+            <span className="h-2 w-2 rounded-full bg-[#B4F0CB]" />
+            Find vems
+            <ArrowRight className="h-4 w-4" />
+          </button>
 
-            <Link to="/create">
-              <Button type="button" size="lg" variant="outline">
-                <Mic className="h-4 w-4 text-[var(--accent-coral)]" />
-                Drop a Voice
-              </Button>
-            </Link>
-          </div>
+          <Link
+            to="/create"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#B4F0CB] px-6 py-3 text-sm font-bold text-[#0C1A12] shadow-[0_10px_24px_-8px_rgba(22,163,87,0.38)] hover:bg-[#9BEBB9] hover:scale-[1.03] transition-all"
+          >
+            <Plus className="h-4 w-4" />
+            Drop a vem
+          </Link>
         </div>
       </div>
     </div>

@@ -326,7 +326,7 @@ export function AudioPlayerPage() {
           Listening Room
         </p>
         <h1 className="font-display text-3xl font-extrabold tracking-tight text-[var(--ink-primary)]">
-          {capsule?.title || "Sooril Player"}
+          {capsule?.title || "Vanrah Player"}
         </h1>
       </div>
 
@@ -549,7 +549,7 @@ export function TimeCapsulesOverviewPage() {
 
       <div className="space-y-3">
         <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
-          Demo Sealed Voices
+          Demo Sealed Vems
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
           {demoSignals.map((sig) => (

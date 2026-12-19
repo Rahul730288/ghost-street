@@ -160,7 +160,7 @@ export function AudioWaveformPlayer({
         navigator.canShare({ files: [file] })
       ) {
         await navigator.share({
-          title: `Sooril — ${title}`,
+          title: `Vanrah — ${title}`,
           text: `${frequencyMhz.toFixed(1)} MHz · ${distanceLabel}`,
           files: [file],
         });
@@ -191,7 +191,7 @@ export function AudioWaveformPlayer({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-soft)] pb-3">
         <div className="space-y-0.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-            <span className="text-[var(--accent-coral)]">Voice Memo</span>
+            <span className="text-[var(--accent-coral)]">Vem</span>
             <span className="text-[var(--ink-muted)]">·</span>
             <span className="text-[var(--accent-cobalt)]">{lockTag}</span>
           </div>
@@ -291,7 +291,7 @@ export function AudioWaveformPlayer({
           {allowDownload && (
             <a
               href={srcUrl}
-              download={`${title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "sooril-voice"}.audio`}
+              download={`${title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "vanrah-vem"}.audio`}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
             >
               <Download className="h-3.5 w-3.5" />

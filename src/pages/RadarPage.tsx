@@ -166,7 +166,7 @@ export function RadarPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl sooril-glass px-5 py-4">
         <div className="min-w-0">
           <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--ink-primary)]">
-            {demoMode ? "Explore Voices (Demo)" : "Explore Nearby Voices"}
+            {demoMode ? "Find Vems (Demo)" : "Find Nearby Vems"}
           </h1>
           <p className="text-xs text-[var(--ink-secondary)]">
             {compassSupported ? `Compass ${Math.round(heading || 0)}°` : "North-up"} ·{" "}
@@ -313,7 +313,7 @@ export function RadarPage() {
                   <Link to={`/discover/${selectedSignal.id}`} className="block">
                     <Button variant="acid" className="w-full">
                       <Radio className="h-4 w-4" />
-                      Listen Now ({selectedSignal.approxMeters}m)
+                      Play Vem ({selectedSignal.approxMeters}m)
                     </Button>
                   </Link>
                 ) : (
@@ -332,7 +332,7 @@ export function RadarPage() {
 
           <div className="rounded-3xl sooril-glass p-4 space-y-2 max-h-[290px] overflow-y-auto">
             <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-[var(--ink-secondary)]">
-              <span>Nearby Voices ({signals.length})</span>
+              <span>Nearby Vems ({signals.length})</span>
               <span>Tap to select</span>
             </div>
             {signals.map((sig) => (

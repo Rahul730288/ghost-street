@@ -15,13 +15,13 @@ const RING_RADII = [42, 82, 122, 162];
 function signalColor(state: RadarSignal["state"]) {
   switch (state) {
     case "discovery_range":
-      return "#149E63"; // Emerald: <= 25m ready to play
+      return "#16A357";
     case "very_close":
-      return "#F0502E"; // Solar coral: getting close
+      return "#4CC780";
     case "approaching":
-      return "#2063F0"; // Cobalt: approaching
+      return "#7FE3A7";
     default:
-      return "#84838E"; // Soft slate
+      return "#8BA396";
   }
 }
 
@@ -43,18 +43,18 @@ export function GhostRadarCanvas({
       <svg
         viewBox="0 0 400 400"
         role="img"
-        aria-label="Sooril acoustic radar showing coarse directional voices without map pins"
+        aria-label="Vanrah vem scanner showing coarse directional vems without map pins"
         className="w-full h-full overflow-visible"
       >
         <defs>
           <radialGradient id="soorilRadarBg" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#F0502E" stopOpacity="0.14" />
-            <stop offset="65%" stopColor="#F0502E" stopOpacity="0.03" />
-            <stop offset="100%" stopColor="#17161C" stopOpacity="0.05" />
+            <stop offset="0%" stopColor="#B4F0CB" stopOpacity="0.48" />
+            <stop offset="65%" stopColor="#E5F7EC" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.1" />
           </radialGradient>
           <linearGradient id="soorilSweepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#F0502E" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#F0502E" stopOpacity="0" />
+            <stop offset="0%" stopColor="#16A357" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#B4F0CB" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -107,7 +107,7 @@ export function GhostRadarCanvas({
               y1={cy}
               x2={cx}
               y2={cy - 162}
-              stroke="#F0502E"
+              stroke="#16A357"
               strokeOpacity="0.65"
               strokeWidth="1.5"
             />
@@ -177,7 +177,7 @@ export function GhostRadarCanvas({
       <div className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full sooril-glass px-3 py-1 text-[11px] font-semibold text-[var(--ink-primary)] whitespace-nowrap">
         <span
           className={`h-2 w-2 rounded-full ${
-            demoMode ? "bg-[#F0502E]" : scanning ? "bg-[#149E63]" : "bg-[#84838E]"
+            demoMode ? "bg-[#16A357]" : scanning ? "bg-[#4CC780]" : "bg-[#8BA396]"
           }`}
         />
         <span>{statusLabel || (demoMode ? "DEMO SIGNAL FIELD" : scanning ? "Listening nearby" : "Standby")}</span>

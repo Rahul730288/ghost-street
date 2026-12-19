@@ -17,37 +17,37 @@ export async function generateDecryptedStoryCard(input: StoryCardInput): Promise
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D context unavailable");
 
-  // 1. Warm Daylight / Editorial Solar Card Backdrop
+  // 1. Crisp White + Pastel Green Story Card Backdrop
   const bgGrad = ctx.createLinearGradient(0, 0, 0, 1920);
-  bgGrad.addColorStop(0, "#FFFDF9");
-  bgGrad.addColorStop(0.55, "#F6F3EC");
-  bgGrad.addColorStop(1, "#EAE3D5");
+  bgGrad.addColorStop(0, "#FFFFFF");
+  bgGrad.addColorStop(0.55, "#EAF8EF");
+  bgGrad.addColorStop(1, "#C9F2D9");
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, 1080, 1920);
 
-  const coralGlow = ctx.createRadialGradient(540, 620, 20, 540, 620, 480);
-  coralGlow.addColorStop(0, "rgba(240, 80, 46, 0.22)");
-  coralGlow.addColorStop(1, "rgba(240, 80, 46, 0)");
-  ctx.fillStyle = coralGlow;
+  const mintGlow = ctx.createRadialGradient(540, 620, 20, 540, 620, 480);
+  mintGlow.addColorStop(0, "rgba(22, 163, 87, 0.22)");
+  mintGlow.addColorStop(1, "rgba(180, 240, 203, 0)");
+  ctx.fillStyle = mintGlow;
   ctx.fillRect(0, 0, 1080, 1920);
 
   for (const r of [110, 190, 280, 380]) {
-    ctx.strokeStyle = r === 110 ? "rgba(240, 80, 46, 0.65)" : "rgba(23, 22, 28, 0.12)";
+    ctx.strokeStyle = r === 110 ? "rgba(22, 163, 87, 0.65)" : "rgba(12, 26, 18, 0.12)";
     ctx.lineWidth = r === 110 ? 3 : 1.5;
     ctx.beginPath();
     ctx.arc(540, 620, r, 0, Math.PI * 2);
     ctx.stroke();
   }
-  ctx.fillStyle = "#F0502E";
+  ctx.fillStyle = "#16A357";
   ctx.beginPath();
   ctx.arc(540, 620, 26, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#F0502E";
+  ctx.fillStyle = "#16A357";
   ctx.font = "700 32px sans-serif";
-  ctx.fillText("SOORIL · VOICE MEMORY", 92, 140);
+  ctx.fillText("VANRAH · VEM", 92, 140);
 
-  ctx.fillStyle = "#5E5D68";
+  ctx.fillStyle = "#486053";
   ctx.font = "500 24px sans-serif";
   ctx.fillText(`${input.weatherTag}  ·  ${input.distanceLabel}`, 92, 190);
 
@@ -58,18 +58,18 @@ export async function generateDecryptedStoryCard(input: StoryCardInput): Promise
   const baseY = 1040;
   for (let i = 0; i < barCount; i++) {
     const amp = 28 + Math.abs(Math.sin(i * 0.42) * Math.cos(i * 0.19)) * 165;
-    ctx.fillStyle = i < 24 ? "#F0502E" : "rgba(32, 99, 240, 0.75)";
+    ctx.fillStyle = i < 24 ? "#16A357" : "rgba(12, 26, 18, 0.25)";
     ctx.fillRect(startX + i * (barW + gap), baseY - amp / 2, barW, amp);
   }
 
-  ctx.strokeStyle = "rgba(240, 80, 46, 0.55)";
+  ctx.strokeStyle = "rgba(22, 163, 87, 0.5)";
   ctx.lineWidth = 2.5;
   ctx.strokeRect(92, 1210, 380, 56);
-  ctx.fillStyle = "#F0502E";
+  ctx.fillStyle = "#0C1A12";
   ctx.font = "700 24px sans-serif";
   ctx.fillText(input.lockTag.toUpperCase().slice(0, 24), 116, 1247);
 
-  ctx.fillStyle = "#17161C";
+  ctx.fillStyle = "#0C1A12";
   ctx.font = "800 62px sans-serif";
   const words = input.title.split(/\s+/);
   const lines: string[] = [];
@@ -98,13 +98,13 @@ export async function generateDecryptedStoryCard(input: StoryCardInput): Promise
   ctx.lineTo(988, 1690);
   ctx.stroke();
 
-  ctx.fillStyle = "#17161C";
+  ctx.fillStyle = "#0C1A12";
   ctx.font = "800 44px sans-serif";
-  ctx.fillText("sooril", 92, 1765);
+  ctx.fillText("vanrah", 92, 1765);
 
-  ctx.fillStyle = "#5E5D68";
+  ctx.fillStyle = "#486053";
   ctx.font = "500 24px sans-serif";
-  ctx.fillText("Leave a voice. Let the place keep it.", 92, 1815);
+  ctx.fillText("hide a vem. let someone find it.", 92, 1815);
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {

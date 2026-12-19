@@ -1,14 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="soorilGrad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FF6B3D"/>
-      <stop offset="100%" stop-color="#F0A52E"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="18" fill="url(#soorilGrad)"/>
-  <circle cx="32" cy="34" r="18" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="3"/>
-  <path d="M18 34C18 26.268 24.268 20 32 20C39.732 20 46 26.268 46 34" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
-  <path d="M24 34C24 29.582 27.582 26 32 26C36.418 26 40 29.582 40 34" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
-  <circle cx="32" cy="36" r="5" fill="#FFFFFF"/>
-  <circle cx="44" cy="19" r="3.2" fill="#FFF4DC"/>
+  <rect width="64" height="64" rx="18" fill="#B4F0CB"/>
+  <path d="M17 21L30 44L47 18" stroke="#0C1A12" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="47" cy="18" r="5" fill="#16A357"/>
+  <path d="M14 49C22 45 42 45 50 49" stroke="#16A357" stroke-width="2.8" stroke-linecap="round" stroke-opacity="0.55"/>
 </svg>

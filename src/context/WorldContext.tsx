@@ -155,7 +155,7 @@ interface WorldContextValue {
 
 const WorldContext = createContext<WorldContextValue | null>(null);
 const MOOD_ORDER: WorldMood[] = ["LIVE", "MONSOON", "TWO_AM", "DUSK"];
-const THEME_STORAGE_KEY = "sooril_theme_v1";
+const THEME_STORAGE_KEY = "vanrah_theme_v1";
 
 export function WorldProvider({ children }: { children: React.ReactNode }) {
   const location = useLocation();
@@ -196,7 +196,7 @@ export function WorldProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.setAttribute("data-theme", theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute("content", theme === "night" ? "#121521" : "#F6F3EC");
+      meta.setAttribute("content", theme === "night" ? "#0D1712" : "#FFFFFF");
     }
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);

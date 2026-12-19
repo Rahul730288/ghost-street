@@ -131,7 +131,7 @@ export function QrScannerPage() {
         <Badge variant="muted">Opaque Token Plaques</Badge>
         <h1 className="font-editorial text-4xl">QR Scanner &amp; Plaque Generator</h1>
         <p className="text-sm text-[#8E9289]">
-          Sooril tags encode random hashed identifiers only—never raw GPS coordinates.
+          Vanrah tags encode random hashed identifiers only—never raw GPS coordinates.
           Physical stickers require explicit permission from the property owner or civic authority.
         </p>
       </div>

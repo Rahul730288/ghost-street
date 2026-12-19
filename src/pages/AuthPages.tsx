@@ -77,7 +77,7 @@ export function LoginPage() {
       <Card>
         <CardHeader>
           <Badge variant="muted" className="w-fit mb-2">Your Account</Badge>
-          <CardTitle className="text-3xl">Sign in to Sooril</CardTitle>
+          <CardTitle className="text-3xl">Sign in to Vanrah</CardTitle>
           <CardDescription>
             Save discoveries, drop voices with custom timers &amp; live weather seals, and download backups.
           </CardDescription>
@@ -183,7 +183,7 @@ export function LoginPage() {
           )}
 
           <p className="text-center text-xs text-[var(--ink-secondary)] pt-2">
-            New to Sooril?{" "}
+            New to Vanrah?{" "}
             <Link to="/register" className="font-semibold text-[var(--accent-coral)] hover:underline">
               Create an account
             </Link>
@@ -238,7 +238,7 @@ export function RegisterPage() {
       <Card>
         <CardHeader>
           <Badge variant="rust" className="w-fit mb-2">18+ · Privacy First</Badge>
-          <CardTitle className="text-3xl">Join Sooril</CardTitle>
+          <CardTitle className="text-3xl">Join Vanrah</CardTitle>
           <CardDescription>
             We collect only the minimum needed for your voices and discoveries — we never sell your location.
           </CardDescription>

@@ -121,8 +121,8 @@ function LiveWeatherImprintPanel() {
         </Button>
       </div>
       <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
-        Instead of picking a fake weather toggle, Sooril automatically reads the real weather at
-        your spot right now. Go outside in rain and record to seal it to rain; someone later must
+        Instead of picking a fake weather toggle, Vanrah automatically reads the real weather at
+        your spot right now. Go outside in rain and record to lock your vem to rain; someone later must
         match that exact weather to listen.
       </p>
       {statusNote && (
@@ -956,7 +956,7 @@ export function CreateCapsulePage() {
             <CardTitle className="text-3xl">Voice Drop Received</CardTitle>
             <CardDescription>
               Your audio is safely stored in private review storage. Once a moderator checks safety and
-              public placement, it goes live on the Sooril 3D monument.
+              public placement, your vem goes live on Vanrah.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
@@ -978,7 +978,7 @@ export function CreateCapsulePage() {
 
       <div className="space-y-1">
         <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
-          Drop a Voice
+          Drop a Vem
         </h1>
         <p className="text-sm text-[var(--ink-secondary)]">
           Record in one minute, stamp today's real weather or any custom timer, and leave it for someone to find.
@@ -1198,7 +1198,7 @@ export function CreateCapsulePage() {
             {submitting
               ? "Uploading..."
               : submitMode === "pending"
-                ? "Submit Voice Drop"
+                ? "Submit Vem"
                 : "Save Private Draft"}
           </Button>
         </div>

@@ -44,7 +44,7 @@ export function ShareCardGenerator({ signals, zoneLabel = "Around This Street" }
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({
-          title: "Sooril — Hidden Voices Nearby",
+          title: "Vanrah — Hidden Vems Nearby",
           text: shareText,
           url: shareUrl,
         });
@@ -94,7 +94,7 @@ export function ShareCardGenerator({ signals, zoneLabel = "Around This Street" }
 
     ctx.fillStyle = "#8E9289";
     ctx.font = "26px monospace";
-    ctx.fillText("SOORIL", 80, 110);
+    ctx.fillText("VANRAH", 80, 110);
     ctx.fillText(zoneLabel.toUpperCase(), 80, 155);
 
     ctx.fillStyle = "#EDEAE0";
@@ -152,7 +152,7 @@ export function ShareCardGenerator({ signals, zoneLabel = "Around This Street" }
         </svg>
 
         <p className="text-[11px] font-mono-tech uppercase tracking-[0.24em] text-[#8E9289]">
-          SOORIL · {zoneLabel}
+          VANRAH · {zoneLabel}
         </p>
 
         <h3 className="mt-4 font-editorial text-2xl sm:text-3xl tracking-tight text-[#EDEAE0]">
