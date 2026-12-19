@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-brand: "Reggae One", "Bricolage Grotesque", sans-serif;
+  --font-brand: "Barlow Condensed", "Arial Narrow", "DM Sans", sans-serif;
   --font-display: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "DM Sans", ui-sans-serif, system-ui, sans-serif;
@@ -15,6 +15,7 @@
   --bg-surface-solid: #FFFFFF;
   --bg-subtle: #EAF7EF;
   --ink-primary: #0C1A12;
+  --ink-brand: #9C3E57;
   --ink-secondary: #486053;
   --ink-muted: #70887A;
   --border-soft: rgba(12, 26, 18, 0.08);
@@ -39,6 +40,7 @@
   --bg-surface-solid: #16261E;
   --bg-subtle: #1D3328;
   --ink-primary: #F2FBF5;
+  --ink-brand: #F4B6C9;
   --ink-secondary: #A9CBB6;
   --ink-muted: #789985;
   --border-soft: rgba(180, 240, 203, 0.12);
