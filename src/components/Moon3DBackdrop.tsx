@@ -67,36 +67,39 @@ float craterLayer(vec3 p, float scale) {
   vec3 sp = p * scale;
   vec3 ip = floor(sp);
   vec3 fp = fract(sp);
-  float minD = 1.6;
+  float res = 0.0;
   for (int z = -1; z <= 1; z++) {
     for (int y = -1; y <= 1; y++) {
       for (int x = -1; x <= 1; x++) {
         vec3 off = vec3(float(x), float(y), float(z));
         vec3 cell = ip + off;
-        vec3 rnd = vec3(
-          hash31(cell + vec3(0.11, 0.0, 0.0)),
-          hash31(cell + vec3(0.0, 0.23, 0.0)),
-          hash31(cell + vec3(0.0, 0.0, 0.37))
-        );
-        vec3 dvec = off + (0.2 + 0.6 * rnd) - fp;
-        float d = length(dvec);
-        minD = min(minD, d);
+        float spawn = hash31(cell + vec3(5.17, 1.93, 8.41));
+        if (spawn > 0.56) {
+          vec3 rnd = vec3(
+            hash31(cell + vec3(0.11, 0.0, 0.0)),
+            hash31(cell + vec3(0.0, 0.23, 0.0)),
+            hash31(cell + vec3(0.0, 0.0, 0.37))
+          );
+          float cr = mix(0.20, 0.42, hash31(cell + vec3(2.3, 4.1, 1.7)));
+          vec3 dvec = off + (0.25 + 0.5 * rnd) - fp;
+          float d = length(dvec) / cr;
+          float bowl = smoothstep(0.0, 1.0, d) - 1.0;
+          float rim = exp(-pow((d - 0.92) / 0.22, 2.0)) * 0.22;
+          res += bowl * 0.28 + rim;
+        }
       }
     }
   }
-  // Bowl + subtle bright rim
-  float bowl = smoothstep(0.0, 0.52, minD);
-  float rim = exp(-pow((minD - 0.46) / 0.11, 2.0)) * 0.26;
-  return (bowl - 1.0) * 0.34 + rim;
+  return clamp(res, -0.35, 0.25);
 }
 
 float lunarSurface(vec3 pos, out float mareMask) {
-  float mare = fbm(pos * 1.65 + vec3(0.4, -0.2, 1.1));
-  mareMask = smoothstep(0.40, 0.66, mare);
-  float detail = fbm(pos * 5.2);
-  float c1 = craterLayer(pos, 2.8);
-  float c2 = craterLayer(pos + vec3(4.1, -1.7, 2.2), 6.2) * 0.55;
-  return detail * 0.32 + c1 + c2;
+  float mare = fbm(pos * 1.45 + vec3(0.4, -0.2, 1.1));
+  mareMask = smoothstep(0.43, 0.68, mare);
+  float detail = fbm(pos * 4.4);
+  float c1 = craterLayer(pos, 2.4) * 0.42;
+  float c2 = craterLayer(pos + vec3(4.1, -1.7, 2.2), 5.2) * 0.22;
+  return detail * 0.36 + c1 + c2;
 }
 
 vec3 rotateY(vec3 p, float a) {
@@ -147,10 +150,10 @@ void main() {
   float hz = lunarSurface(normalize(obj + vec3(0.0, 0.0, eps)), dummy);
   vec3 gradObj = vec3(hx - h0, hy - h0, hz - h0) / eps;
 
-  // Map perturbation back to view normal space for crater terminator relief
+  // Map perturbation back to view normal space for delicate crater relief
   vec3 gradView = rotateX(gradObj, -(0.24 + u_tilt.y));
   gradView = rotateY(gradView, -(u_time * 0.14 + u_tilt.x));
-  vec3 bumpedN = normalize(N - (gradView - N * dot(gradView, N)) * 0.36);
+  vec3 bumpedN = normalize(N - (gradView - N * dot(gradView, N)) * 0.20);
 
   // Directional sun light creates clear crescent/gibbous phase and crater relief
   vec3 sunDir = normalize(vec3(-0.68 + u_tilt.x * 0.35, 0.42 - u_tilt.y * 0.25, 0.60));
