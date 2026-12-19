@@ -7,39 +7,36 @@ export function LandingPage() {
   const { weatherLabel, tempLabel, signals } = useWorld();
 
   return (
-    <div className="relative min-h-[calc(100dvh-5rem)] md:min-h-[660px] flex flex-col justify-between px-4 sm:px-8 md:pl-20 md:pr-7 pt-2 sm:pt-4 pb-24 md:pb-6 overflow-hidden">
-      {/* Upper Editorial Hero Stage */}
-      <div className="relative flex-1 flex flex-col md:block">
-        {/* Stacked Display Headline Left of Character (Mirrors Dribbble 24670514) */}
-        <div className="relative z-20 max-w-[380px] pt-1 sm:pt-4 md:pt-8">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/85 dark:bg-[#172920]/85 border border-[var(--border-glass)] px-3 py-1 text-[11px] font-semibold text-[var(--ink-secondary)] shadow-xs backdrop-blur-md">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-blush-deep)]" />
-            Street Voice Archive · Free &amp; Open
-          </p>
+    <div className="relative min-h-[calc(100dvh-5rem)] md:min-h-[670px] flex flex-col justify-between px-4 sm:px-8 md:pl-20 md:pr-7 pt-2 sm:pt-4 pb-24 md:pb-6 overflow-hidden">
+      {/* Stacked Display Headline Left of Character (Mirrors Dribbble 24670514) */}
+      <div className="relative z-20 max-w-[430px] pt-1 sm:pt-4 md:pt-8">
+        <p className="inline-flex items-center gap-2 rounded-full bg-white/85 dark:bg-[#172920]/85 border border-[var(--border-glass)] px-3 py-1 text-[11px] font-semibold text-[var(--ink-secondary)] shadow-xs backdrop-blur-md">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-blush-deep)]" />
+          Street Voice Archive · Free &amp; Open
+        </p>
 
-          <h1 className="mt-3 font-display text-[34px] sm:text-[42px] lg:text-[48px] font-extrabold uppercase leading-[0.95] tracking-[-0.03em] text-[var(--ink-primary)]">
-            VOICES IN
-            <br />
+        <h1 className="mt-3 font-display text-[32px] sm:text-[40px] lg:text-[44px] font-extrabold uppercase leading-[0.96] tracking-[-0.03em] text-[var(--ink-primary)]">
+          <span className="whitespace-nowrap">VOICES IN</span>
+          <br />
+          <span className="whitespace-nowrap">
             SILENT <span className="font-serif-brand italic font-semibold text-[#16A357] px-0.5">声</span>
-            <br />
-            STREETS
-          </h1>
+          </span>
+          <br />
+          <span className="whitespace-nowrap">STREETS</span>
+        </h1>
 
-          <p className="mt-3 max-w-[290px] sm:max-w-[320px] text-xs sm:text-sm font-medium text-[var(--ink-secondary)] leading-relaxed">
-            Hide a vem at a real spot — sealed to rain, daily hours, or any future date.
-          </p>
-        </div>
+        <p className="mt-3 max-w-[290px] sm:max-w-[320px] text-xs sm:text-sm font-medium text-[var(--ink-secondary)] leading-relaxed">
+          Hide a vem at a real spot — sealed to rain, daily hours, or any future date.
+        </p>
+      </div>
 
-        {/* Center Transparent 2D Editorial Anime Portrait Overlapping Behind Bottom Frosted Bento Cards */}
-        <div
-          className="relative z-10 mx-auto -mt-2 -mb-8 md:my-0 md:absolute md:left-[56%] md:-translate-x-1/2 md:bottom-[72px] lg:bottom-[58px] pointer-events-none select-none flex justify-center"
-        >
-          <img
-            src={heroListenerImg}
-            alt="Listener wearing headphones waiting for quiet street echoes"
-            className="hero-art-fade h-[280px] sm:h-[345px] md:h-[430px] lg:h-[470px] w-auto object-contain drop-shadow-[0_18px_36px_rgba(12,26,18,0.10)]"
-          />
-        </div>
+      {/* Center Transparent 2D Editorial Anime Portrait Overlapping Behind Bottom Frosted Bento Cards */}
+      <div className="relative z-10 mx-auto -mt-1 -mb-10 md:my-0 md:absolute md:left-[58%] md:-translate-x-1/2 md:bottom-[72px] lg:bottom-[58px] pointer-events-none select-none flex justify-center">
+        <img
+          src={heroListenerImg}
+          alt="Listener wearing headphones waiting for quiet street echoes"
+          className="hero-art-fade h-[270px] sm:h-[340px] md:h-[495px] lg:h-[545px] w-auto object-contain drop-shadow-[0_18px_36px_rgba(12,26,18,0.10)]"
+        />
       </div>
 
       {/* Bottom 3-Column Frosted Bento Row (Signature of Dribbble 24670514) */}
@@ -86,7 +83,7 @@ export function LandingPage() {
               <span className="absolute top-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#B4F0CB] text-[#0C1A12]">
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </span>
-              <div className="font-display text-2xl sm:text-[26px] font-extrabold leading-none text-[var(--ink-primary)]">
+              <div className="font-sans text-2xl sm:text-[26px] font-extrabold tracking-tight leading-none text-[var(--ink-primary)]">
                 {signals.length}
               </div>
               <div className="mt-1 text-[11px] font-medium text-[var(--ink-secondary)]">
@@ -101,7 +98,7 @@ export function LandingPage() {
               <span className="absolute bottom-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#FAD9E3] text-[#9C3E57]">
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </span>
-              <div className="font-display text-xl sm:text-2xl font-extrabold leading-none text-[var(--ink-primary)] truncate">
+              <div className="font-sans text-xl sm:text-2xl font-extrabold tracking-tight leading-none text-[var(--ink-primary)] truncate">
                 {tempLabel !== "—" ? tempLabel : "Open"}
               </div>
               <div className="mt-1 pr-6 text-[11px] font-medium text-[var(--ink-secondary)] truncate">
