@@ -17,7 +17,6 @@ import {
 import { ghostApi, type CapsuleDetail, type RadarSignal } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { AudioWaveformPlayer } from "@/components/AudioWaveformPlayer";
-import { AudioOrb3D } from "@/components/AudioOrb3D";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +47,7 @@ export function CapsuleDiscoveryPage() {
         if (objUrl) setAudioUrl(objUrl);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load capsule");
+      setError(err instanceof Error ? err.message : "Could not load voice");
     } finally {
       setLoading(false);
     }
@@ -74,7 +73,7 @@ export function CapsuleDiscoveryPage() {
         await loadCapsule();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unlock conditions not yet met");
+      setError(err instanceof Error ? err.message : "Conditions not met yet");
     } finally {
       setUnlocking(false);
     }
@@ -95,8 +94,8 @@ export function CapsuleDiscoveryPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-14 text-xs font-mono-tech text-[#8b9bb4]">
-        Verifying discovery record and server seal status...
+      <div className="mx-auto max-w-2xl px-4 py-14 text-sm text-[var(--ink-secondary)]">
+        Checking seal status...
       </div>
     );
   }
@@ -104,38 +103,42 @@ export function CapsuleDiscoveryPage() {
   if (!capsule) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-14 space-y-4">
-        <div role="alert" className="rounded-2xl border border-[#ff3366]/60 bg-[#ff3366]/12 p-4 text-sm text-[#ff8aa6]">
-          {error || "Capsule could not be accessed."}
+        <div role="alert" className="rounded-2xl border border-red-500/35 bg-red-500/10 p-4 text-sm text-red-600">
+          {error || "Voice could not be accessed."}
         </div>
-        <Link to="/radar" className="text-xs font-mono-tech text-[#00f0ff] underline">
-          Return to Radar
+        <Link to="/radar" className="text-sm font-semibold text-[var(--accent-coral)] underline">
+          Back to Explore
         </Link>
       </div>
     );
   }
 
   const evalRes = capsule.unlockEvaluation;
+  const ruleLabel = unlockTypeLabel(
+    capsule.unlockRule.unlockType,
+    capsule.unlockRule.weatherCondition,
+    capsule.unlockRule.startTime,
+    capsule.unlockRule.endTime
+  );
 
   return (
-    <div className="mx-auto max-w-2xl px-3 py-5 sm:px-6 sm:py-8 space-y-5">
-      {/* Slim Top Breadcrumb & Report Action */}
-      <div className="flex items-center justify-between gap-2 text-xs font-mono-tech">
-        <Link to="/radar" className="inline-flex items-center gap-1.5 text-[#8b9bb4] hover:text-[#00f0ff]">
+    <div className="mx-auto max-w-2xl px-4 py-5 sm:px-6 sm:py-8 space-y-5">
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+        <Link to="/radar" className="inline-flex items-center gap-1.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Radar
+          Explore
         </Link>
 
-        <Link to={`/report/${capsule.id}`} className="inline-flex items-center gap-1 text-[#8b9bb4] hover:text-[#ff668c]">
+        <Link to={`/report/${capsule.id}`} className="inline-flex items-center gap-1 text-[var(--ink-secondary)] hover:text-red-600">
           <Flag className="h-3.5 w-3.5" />
           Report
         </Link>
       </div>
 
-      {/* Focused Header Card */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={capsule.isDemo ? "amber" : "acid"}>
-            {capsule.isDemo ? "Demo Signal" : "Verified Echo"}
+            {capsule.isDemo ? "Demo" : "Verified Spot"}
           </Badge>
           <Badge variant="muted">{capsule.category}</Badge>
           <Badge variant={evalRes?.unlocked ? "acid" : "rust"}>
@@ -143,34 +146,31 @@ export function CapsuleDiscoveryPage() {
           </Badge>
         </div>
 
-        <h1 className="font-display text-2xl sm:text-4xl font-bold uppercase tracking-tight text-[#f4f7fb]">
+        <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink-primary)]">
           {capsule.title}
         </h1>
 
-        <p className="text-sm text-[#8b9bb4] leading-relaxed">{capsule.description}</p>
+        <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">{capsule.description}</p>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono-tech text-[#8b9bb4]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--ink-secondary)]">
           <span>{capsule.locationLabelCoarse}</span>
           <span>·</span>
-          <span className="text-[#00f0ff]">
-            {unlockTypeLabel(capsule.unlockRule.unlockType, capsule.unlockRule.weatherCondition)}
-          </span>
+          <span className="font-semibold text-[var(--accent-cobalt)]">{ruleLabel}</span>
         </div>
 
         {capsule.creatorSealNote && (
-          <blockquote className="rounded-xl border-l-2 border-[#00f0ff] bg-[#070a12]/80 px-4 py-3 text-sm italic text-[#f4f7fb]/90 backdrop-blur-xl">
+          <blockquote className="rounded-2xl border-l-4 border-[var(--accent-coral)] bg-[var(--bg-surface)] px-4 py-3 text-sm italic text-[var(--ink-primary)]">
             “{capsule.creatorSealNote}”
           </blockquote>
         )}
       </div>
 
       {error && (
-        <div role="alert" className="rounded-2xl border border-[#ff3366]/60 bg-[#ff3366]/14 p-3 text-xs text-[#ff8aa6]">
+        <div role="alert" className="rounded-2xl border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-600">
           {error}
         </div>
       )}
 
-      {/* Primary Focus: Field Tape Player or Sealed Unlock Card */}
       {audioUrl && evalRes?.unlocked ? (
         <div className="space-y-3">
           <AudioWaveformPlayer
@@ -180,22 +180,22 @@ export function CapsuleDiscoveryPage() {
             isSyntheticAudio={capsule.isSyntheticAudio}
             syntheticDisclosure={capsule.syntheticDisclosure}
             allowDownload={Boolean(user && capsule.exactLocation)}
-            lockTag={unlockTypeLabel(capsule.unlockRule.unlockType, capsule.unlockRule.weatherCondition)}
+            lockTag={ruleLabel}
             distanceLabel={capsule.locationLabelCoarse}
             timestampLabel={new Date(capsule.createdAt).toLocaleDateString()}
           />
-          <Link to={`/player/${capsule.id}`} className="inline-flex items-center gap-1.5 text-xs font-mono-tech text-[#00f0ff] hover:underline">
+          <Link to={`/player/${capsule.id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-coral)] hover:underline">
             <PlayCircle className="h-3.5 w-3.5" />
-            OPEN FULL-SCREEN LISTENING ROOM
+            Open Full Listening Room
           </Link>
         </div>
       ) : (
-        <Card className="border-[#ff3366]/45">
+        <Card>
           <CardHeader>
-            <div className="flex items-center gap-2 text-[#ff668c]">
-              {evalRes?.unlocked ? <Unlock className="h-5 w-5 text-[#00f0ff]" /> : <Lock className="h-5 w-5" />}
+            <div className="flex items-center gap-2 text-[var(--accent-coral)]">
+              {evalRes?.unlocked ? <Unlock className="h-5 w-5 text-[var(--accent-emerald)]" /> : <Lock className="h-5 w-5" />}
               <CardTitle>
-                {evalRes?.unlocked ? "Echo Ready to Stream" : "Seal Condition Active"}
+                {evalRes?.unlocked ? "Ready to Play" : "Sealed Right Now"}
               </CardTitle>
             </div>
             <CardDescription>{evalRes?.message}</CardDescription>
@@ -210,9 +210,9 @@ export function CapsuleDiscoveryPage() {
             )}
 
             <div className="flex flex-wrap gap-2.5">
-              <Button type="button" variant="acid" onClick={handleUnlockAttempt} disabled={unlocking}>
+              <Button type="button" onClick={handleUnlockAttempt} disabled={unlocking}>
                 <Radio className="h-4 w-4" />
-                {unlocking ? "Checking Server..." : "Verify Unlock on Server"}
+                {unlocking ? "Checking..." : "Check & Unlock"}
               </Button>
               <Link to={`/countdown/${capsule.id}`}>
                 <Button type="button" variant="outline">
@@ -225,38 +225,36 @@ export function CapsuleDiscoveryPage() {
         </Card>
       )}
 
-      {/* Compact Atmosphere Pill */}
       {evalRes?.weatherMeta && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#070a12]/75 px-4 py-3 text-xs backdrop-blur-xl">
-          <span className="inline-flex items-center gap-2 font-mono-tech text-[#00f0ff]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl sooril-glass px-4 py-3 text-xs">
+          <span className="inline-flex items-center gap-2 font-semibold text-[var(--accent-cobalt)]">
             <CloudRain className="h-4 w-4" />
             {evalRes.weatherMeta.summary}
           </span>
-          <span className="text-[10px] font-mono-tech text-[#8b9bb4]">
+          <span className="text-[11px] text-[var(--ink-secondary)]">
             {evalRes.weatherMeta.providerName}
           </span>
         </div>
       )}
 
-      {/* Collapsible Community Clues Drawer (keeps discovery uncluttered!) */}
-      <div className="rounded-2xl border border-white/10 bg-[#070a12]/78 backdrop-blur-xl overflow-hidden">
+      <div className="rounded-3xl sooril-glass overflow-hidden">
         <button
           type="button"
           onClick={() => setCluesOpen((v) => !v)}
-          className="flex w-full items-center justify-between px-4 py-3 text-xs font-mono-tech uppercase tracking-wider text-[#f4f7fb] hover:bg-white/[0.03] cursor-pointer"
+          className="flex w-full items-center justify-between px-5 py-3.5 text-sm font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]/60 cursor-pointer"
         >
           <span>Community Clues ({capsule.hints.length})</span>
-          {cluesOpen ? <ChevronUp className="h-4 w-4 text-[#8b9bb4]" /> : <ChevronDown className="h-4 w-4 text-[#8b9bb4]" />}
+          {cluesOpen ? <ChevronUp className="h-4 w-4 text-[var(--ink-secondary)]" /> : <ChevronDown className="h-4 w-4 text-[var(--ink-secondary)]" />}
         </button>
 
         {cluesOpen && (
-          <div className="border-t border-white/10 px-4 py-3 space-y-3">
+          <div className="border-t border-[var(--border-soft)] px-5 py-4 space-y-3">
             {capsule.hints.length === 0 ? (
-              <p className="text-xs text-[#8b9bb4]">No approved clues yet for this echo.</p>
+              <p className="text-xs text-[var(--ink-secondary)]">No approved clues yet.</p>
             ) : (
               <ul className="space-y-2">
                 {capsule.hints.map((h) => (
-                  <li key={h.id} className="rounded-xl border border-white/10 bg-[#04050a]/75 p-3 text-xs italic text-[#f4f7fb]/90">
+                  <li key={h.id} className="rounded-2xl bg-[var(--bg-subtle)] p-3 text-xs italic text-[var(--ink-primary)]">
                     “{h.hintText}”
                   </li>
                 ))}
@@ -264,22 +262,22 @@ export function CapsuleDiscoveryPage() {
             )}
 
             {user && (
-              <form onSubmit={handleClueSubmit} className="space-y-2 pt-2 border-t border-white/10">
-                <label htmlFor="new-clue" className="text-[11px] font-mono-tech text-[#8b9bb4]">
-                  Leave a street clue (moderated):
+              <form onSubmit={handleClueSubmit} className="space-y-2 pt-2 border-t border-[var(--border-soft)]">
+                <label htmlFor="new-clue" className="text-xs text-[var(--ink-secondary)]">
+                  Leave a clue (reviewed before publishing):
                 </label>
                 <Textarea
                   id="new-clue"
                   value={clueText}
                   onChange={(e) => setClueText(e.target.value)}
-                  placeholder="e.g. Stand beside the painted pillar where evening pigeons gather."
+                  placeholder="e.g. Look near the bench by the north gate."
                   maxLength={180}
                 />
                 <Button type="submit" size="sm" variant="outline">
                   <MessageSquarePlus className="h-3.5 w-3.5" />
-                  Submit Clue for Review
+                  Submit Clue
                 </Button>
-                {clueMsg && <p className="text-xs text-[#00f0ff]">{clueMsg}</p>}
+                {clueMsg && <p className="text-xs font-medium text-[var(--accent-emerald)]">{clueMsg}</p>}
               </form>
             )}
           </div>
@@ -324,33 +322,33 @@ export function AudioPlayerPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 space-y-6">
       <div className="space-y-1">
-        <p className="text-[11px] font-mono-tech uppercase tracking-widest text-[#00f0ff]">
+        <p className="text-xs font-bold uppercase tracking-wider text-[var(--accent-coral)]">
           Listening Room
         </p>
-        <h1 className="font-display text-2xl sm:text-4xl font-bold uppercase tracking-tight text-[#f4f7fb]">
-          {capsule?.title || "Vanrah Audio Player"}
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-[var(--ink-primary)]">
+          {capsule?.title || "Sooril Player"}
         </h1>
       </div>
 
-      {loading && <p className="text-xs font-mono-tech text-[#8b9bb4]">Authenticating audio stream...</p>}
+      {loading && <p className="text-sm text-[var(--ink-secondary)]">Loading audio...</p>}
 
       {error && (
-        <Card className="border-[#ff3366]/50">
+        <Card>
           <CardHeader>
-            <div className="flex items-center gap-2 text-[#ff668c]">
+            <div className="flex items-center gap-2 text-red-600">
               <ShieldAlert className="h-5 w-5" />
-              <CardTitle>Playback Rejected by Server</CardTitle>
+              <CardTitle>Sealed by Server</CardTitle>
             </div>
             <CardDescription>{error}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
             {id && (
               <Link to={`/discover/${id}`}>
-                <Button variant="outline">Check Discovery &amp; Unlock Status</Button>
+                <Button variant="outline">Check Status</Button>
               </Link>
             )}
             <Link to="/radar">
-              <Button>Open Radar</Button>
+              <Button>Explore Nearby</Button>
             </Link>
           </CardContent>
         </Card>
@@ -364,7 +362,7 @@ export function AudioPlayerPage() {
           isSyntheticAudio={capsule.isSyntheticAudio}
           syntheticDisclosure={capsule.syntheticDisclosure}
           allowDownload={Boolean(user && capsule.exactLocation)}
-          lockTag={unlockTypeLabel(capsule.unlockRule.unlockType, capsule.unlockRule.weatherCondition)}
+          lockTag={unlockTypeLabel(capsule.unlockRule.unlockType, capsule.unlockRule.weatherCondition, capsule.unlockRule.startTime, capsule.unlockRule.endTime)}
           distanceLabel={capsule.locationLabelCoarse}
           timestampLabel={new Date(capsule.createdAt).toLocaleDateString()}
         />
@@ -392,24 +390,24 @@ function LiveCountdownStrip({
   }, [targetIso, serverOffsetMs]);
 
   return (
-    <div className="rounded-xl border border-white/10 bg-[#04050a]/80 p-4 space-y-3">
+    <div className="rounded-2xl bg-[var(--bg-subtle)] p-4 space-y-3">
       <div className="grid grid-cols-4 gap-2 text-center">
         {[
-          { label: "DAYS", val: parts.days },
-          { label: "HRS", val: parts.hours },
-          { label: "MIN", val: parts.minutes },
-          { label: "SEC", val: parts.seconds },
+          { label: "Days", val: parts.days },
+          { label: "Hrs", val: parts.hours },
+          { label: "Min", val: parts.minutes },
+          { label: "Sec", val: parts.seconds },
         ].map((box) => (
-          <div key={box.label} className="rounded-lg border border-white/10 bg-[#070a12] py-2">
-            <span className="block font-mono-tech text-xl sm:text-2xl text-[#00f0ff]">
+          <div key={box.label} className="rounded-xl bg-[var(--bg-surface-solid)] border border-[var(--border-soft)] py-2.5">
+            <span className="block font-display text-2xl font-bold text-[var(--accent-coral)] tabular-nums">
               {String(box.val).padStart(2, "0")}
             </span>
-            <span className="text-[10px] font-mono-tech text-[#8b9bb4]">{box.label}</span>
+            <span className="text-[10px] font-semibold text-[var(--ink-secondary)]">{box.label}</span>
           </div>
         ))}
       </div>
-      <p className="text-[11px] font-mono-tech text-[#8b9bb4]">
-        Server unlock timestamp: {new Date(targetIso).toLocaleString("en-IN", { timeZone })} ({timeZone})
+      <p className="text-[11px] text-[var(--ink-secondary)]">
+        Opens {new Date(targetIso).toLocaleString("en-IN", { timeZone })} ({timeZone})
       </p>
     </div>
   );
@@ -432,38 +430,41 @@ export function CapsuleCountdownPage() {
   if (error) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-14 space-y-3">
-        <p className="text-sm text-[#ff8aa6]">{error}</p>
-        <Link to="/radar" className="text-xs font-mono-tech text-[#00f0ff] underline">Return to Radar</Link>
+        <p className="text-sm text-red-600">{error}</p>
+        <Link to="/radar" className="text-xs font-semibold text-[var(--accent-coral)] underline">Back to Explore</Link>
       </div>
     );
   }
 
   if (!capsule) {
-    return <div className="mx-auto max-w-2xl px-4 py-14 text-xs font-mono-tech text-[#8b9bb4]">Loading seal telemetry...</div>;
+    return <div className="mx-auto max-w-2xl px-4 py-14 text-sm text-[var(--ink-secondary)]">Loading countdown...</div>;
   }
+
+  const ruleLabel = unlockTypeLabel(
+    capsule.unlockRule.unlockType,
+    capsule.unlockRule.weatherCondition,
+    capsule.unlockRule.startTime,
+    capsule.unlockRule.endTime
+  );
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 space-y-6">
       <div className="space-y-2">
         <Badge variant={capsule.unlockEvaluation?.unlocked ? "acid" : "rust"}>
-          {capsule.unlockEvaluation?.unlocked ? "Seal Open" : "Time-Sealed Vault"}
+          {capsule.unlockEvaluation?.unlocked ? "Unlocked" : "Time-Sealed"}
         </Badge>
-        <h1 className="font-display text-2xl sm:text-4xl font-bold uppercase tracking-tight text-[#f4f7fb]">{capsule.title}</h1>
-        <p className="text-sm text-[#8b9bb4]">{capsule.description}</p>
+        <h1 className="font-display text-3xl font-extrabold tracking-tight">{capsule.title}</h1>
+        <p className="text-sm text-[var(--ink-secondary)]">{capsule.description}</p>
       </div>
 
-      <Card className="border-[#00f0ff]/35">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-xl">
-            {unlockTypeLabel(capsule.unlockRule.unlockType, capsule.unlockRule.weatherCondition)}
-          </CardTitle>
+          <CardTitle>{ruleLabel}</CardTitle>
           <CardDescription>
-            Created on {new Date(capsule.createdAt).toLocaleDateString()} · Controlled strictly by
-            server UTC clock (cannot be bypassed by changing device time).
+            Created {new Date(capsule.createdAt).toLocaleDateString()} · Verified by server clock.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <AudioOrb3D active={false} sealed={!capsule.unlockEvaluation?.unlocked} />
           {capsule.unlockRule.unlockAtUtc ? (
             <LiveCountdownStrip
               targetIso={capsule.unlockRule.unlockAtUtc}
@@ -471,23 +472,21 @@ export function CapsuleCountdownPage() {
               serverOffsetMs={serverClockOffsetMs}
             />
           ) : (
-            <p className="text-sm text-[#f4f7fb]">{capsule.unlockEvaluation?.message}</p>
+            <p className="text-sm text-[var(--ink-primary)]">{capsule.unlockEvaluation?.message}</p>
           )}
 
           {capsule.creatorSealNote && (
-            <p className="rounded-xl border border-white/10 bg-[#04050a]/75 p-3 text-xs italic text-[#f4f7fb]">
-              Creator note: “{capsule.creatorSealNote}”
+            <p className="rounded-xl bg-[var(--bg-subtle)] p-3 text-xs italic">
+              “{capsule.creatorSealNote}”
             </p>
           )}
 
-          <p className="text-[11px] text-[#8b9bb4]">
-            Long-term notice: Free hosting tiers do not guarantee uninterrupted multi-year storage.
-            Creators are advised to retain local audio backups. Capsules are never auto-deleted
-            when their countdown ends.
+          <p className="text-[11px] text-[var(--ink-secondary)]">
+            Free hosting tiers don't guarantee multi-year storage. Keep a local backup copy.
           </p>
 
           <Link to={`/discover/${capsule.id}`}>
-            <Button variant="acid">Go to Discovery &amp; Unlock Verification</Button>
+            <Button>Check &amp; Unlock</Button>
           </Link>
         </CardContent>
       </Card>
@@ -514,60 +513,57 @@ export function TimeCapsulesOverviewPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 space-y-6">
       <div className="space-y-2">
-        <Badge variant="acid">Future Vaults</Badge>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight text-[#f4f7fb]">
-          Time-Locked Capsules
-        </h1>
-        <p className="text-sm text-[#8b9bb4] max-w-2xl">
-          Leave voices for 1 year, 3 years, a chosen custom date, or a quiet night window. Unlock
-          dates are frozen on the server at creation time.
+        <Badge variant="amber">Time Vaults</Badge>
+        <h1 className="font-display text-3xl sm:text-4xl font-extrabold">Sealed for the right moment</h1>
+        <p className="text-sm text-[var(--ink-secondary)] max-w-2xl">
+          Set any wait duration (minutes, hours, days, months, or years), choose custom daily hours, or stamp today's live weather.
         </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Link to="/capsules/one-year">
-          <Card className="h-full hover:border-[#00f0ff]/60 transition-colors">
+        <Link to="/capsules/custom-date">
+          <Card className="h-full hover:border-[var(--accent-coral)] transition-colors">
             <CardHeader>
-              <CardTitle>Create 1-Year Capsule</CardTitle>
-              <CardDescription>Calendar anniversary with deterministic Feb 29 handling.</CardDescription>
+              <CardTitle>Custom Timer / Date</CardTitle>
+              <CardDescription>Choose exact minutes, days, months, or years.</CardDescription>
+            </CardHeader>
+          </Card>
+        </Link>
+        <Link to="/capsules/one-year">
+          <Card className="h-full hover:border-[var(--accent-amber)] transition-colors">
+            <CardHeader>
+              <CardTitle>1-Year Vault</CardTitle>
+              <CardDescription>Unlocks one calendar year from today.</CardDescription>
             </CardHeader>
           </Card>
         </Link>
         <Link to="/capsules/three-year">
-          <Card className="h-full hover:border-[#00f0ff]/60 transition-colors">
+          <Card className="h-full hover:border-[var(--accent-cobalt)] transition-colors">
             <CardHeader>
-              <CardTitle>Create 3-Year Capsule</CardTitle>
-              <CardDescription>Long-horizon seal with mandatory backup guidance.</CardDescription>
-            </CardHeader>
-          </Card>
-        </Link>
-        <Link to="/capsules/custom-date">
-          <Card className="h-full hover:border-[#ff3366]/60 transition-colors">
-            <CardHeader>
-              <CardTitle>Create Custom-Date Capsule</CardTitle>
-              <CardDescription>Pick any future timestamp in an explicit IANA timezone.</CardDescription>
+              <CardTitle>3-Year Vault</CardTitle>
+              <CardDescription>Long-term voice drop with backup reminder.</CardDescription>
             </CardHeader>
           </Card>
         </Link>
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-xs font-mono-tech uppercase tracking-wider text-[#8b9bb4]">
-          Active Demo Time-Sealed Echoes
+        <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-secondary)]">
+          Demo Sealed Voices
         </h2>
         <div className="grid gap-4 md:grid-cols-2">
           {demoSignals.map((sig) => (
             <Card key={sig.id}>
               <CardHeader>
                 <Badge variant="muted" className="w-fit">{unlockTypeLabel(sig.unlockType)}</Badge>
-                <CardTitle className="text-xl pt-1">{sig.title}</CardTitle>
+                <CardTitle className="text-lg pt-1">{sig.title}</CardTitle>
               </CardHeader>
               <CardContent className="flex items-center justify-between text-xs">
-                <span className="font-mono-tech text-[#8b9bb4]">
-                  {sig.unlockAtUtc ? new Date(sig.unlockAtUtc).toLocaleDateString() : "01:00–03:00 IST"}
+                <span className="text-[var(--ink-secondary)]">
+                  {sig.unlockAtUtc ? new Date(sig.unlockAtUtc).toLocaleDateString() : "Daily window"}
                 </span>
-                <Link to={`/countdown/${sig.id}`} className="text-[#00f0ff] hover:underline font-mono-tech">
-                  Inspect Countdown →
+                <Link to={`/countdown/${sig.id}`} className="font-semibold text-[var(--accent-coral)] hover:underline">
+                  Countdown →
                 </Link>
               </CardContent>
             </Card>

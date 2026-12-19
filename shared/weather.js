@@ -1,22 +1,63 @@
 // Weather verification helpers: separates real observations (NOAA METAR) from
-// forecasts (MET Norway CC BY 4.0), caches responses, and fails safely when unavailable.
+// forecasts (MET Norway CC BY 4.0), extracts canonical live condition + temp,
+// caches responses, and fails safely when unavailable.
 
 export const WEATHER_CACHE_TTL_MS = 15 * 60 * 1000;
 
 export function parseMetarPhenomena(wxString = "", rawOb = "") {
   const tokens = `${wxString || ""} ${rawOb || ""}`.toUpperCase();
+  const isThunderstorm = /(^|\s)[+-]?(TS)(\w*)(\s|$)/.test(tokens);
+  const isDrizzling = /(^|\s)[+-]?(FZ)?(DZ)(\s|$)/.test(tokens);
   const isRaining = /(^|\s)[+-]?(SH|TS|FZ)?(RA|DZ|GR|GS)(\s|$)/.test(tokens);
-  const isFoggy = /(^|\s)[+-]?(MI|BC|PR|DR|BL|FZ)?(FG|BR)(\s|$)/.test(tokens);
+  const isFoggy = /(^|\s)[+-]?(MI|BC|PR|DR|BL|FZ)?(FG|BR|HZ)(\s|$)/.test(tokens);
+  const isCloudy = /(^|\s)(BKN|OVC)\d{3}(\s|$)/.test(tokens);
   const severeWeatherWarning = /(^|\s)[+-]?(TS|SQ|FC|DS|SS|GR)(\w*)(\s|$)/.test(tokens);
-  return { isRaining, isFoggy, severeWeatherWarning };
+
+  let condition = "clear";
+  if (isThunderstorm) condition = "thunderstorm";
+  else if (/(^|\s)[+-]?(SH|FZ)?(RA|GR|GS)(\s|$)/.test(tokens)) condition = "rain";
+  else if (isDrizzling) condition = "drizzle";
+  else if (isFoggy) condition = "fog";
+  else if (isCloudy) condition = "clouds";
+
+  return { isRaining, isFoggy, isDrizzling, isThunderstorm, isCloudy, condition, severeWeatherWarning };
 }
 
 export function parseMetNorwaySymbol(symbolCode = "") {
   const code = String(symbolCode).toLowerCase();
-  const isRaining = code.includes("rain") || code.includes("sleet") || code.includes("drizzle");
+  const isThunderstorm = code.includes("thunder");
+  const isDrizzling = code.includes("drizzle");
+  const isRaining = code.includes("rain") || code.includes("sleet") || isDrizzling;
   const isFoggy = code.includes("fog");
-  const severeWeatherWarning = code.includes("thunder") || code.includes("heavyrain");
-  return { isRaining, isFoggy, severeWeatherWarning };
+  const isCloudy = code.includes("cloud") || code.includes("overcast");
+  const severeWeatherWarning = isThunderstorm || code.includes("heavyrain");
+
+  let condition = "clear";
+  if (isThunderstorm) condition = "thunderstorm";
+  else if (code.includes("rain") || code.includes("sleet")) condition = "rain";
+  else if (isDrizzling) condition = "drizzle";
+  else if (isFoggy) condition = "fog";
+  else if (isCloudy) condition = "clouds";
+
+  return { isRaining, isFoggy, isDrizzling, isThunderstorm, isCloudy, condition, severeWeatherWarning };
+}
+
+export function weatherConditionLabel(condition = "clear") {
+  switch (String(condition).toLowerCase()) {
+    case "rain":
+      return "Rain";
+    case "drizzle":
+      return "Drizzle";
+    case "fog":
+      return "Fog / Mist";
+    case "thunderstorm":
+      return "Thunderstorm";
+    case "clouds":
+      return "Cloudy";
+    case "clear":
+    default:
+      return "Clear Sky";
+  }
 }
 
 /**
@@ -33,7 +74,7 @@ export async function fetchMetarObservation(lat, lon, userAgent, fetchImpl = fet
 
   const response = await fetchImpl(url, {
     headers: {
-      "User-Agent": userAgent || "GhostStreet/1.0 (https://ghoststreet.pages.dev)",
+      "User-Agent": userAgent || "Sooril/1.0 (https://ghost-street.pages.dev)",
       Accept: "application/json",
     },
   });
@@ -47,7 +88,6 @@ export async function fetchMetarObservation(lat, lon, userAgent, fetchImpl = fet
     return null;
   }
 
-  // Pick closest station in bbox
   let best = list[0];
   let bestDist = Infinity;
   for (const station of list) {
@@ -65,6 +105,7 @@ export async function fetchMetarObservation(lat, lon, userAgent, fetchImpl = fet
     typeof best.obsTime === "number"
       ? new Date(best.obsTime * 1000).toISOString()
       : best.reportTime || new Date().toISOString();
+  const tempVal = typeof best.temp === "number" && Number.isFinite(best.temp) ? Math.round(best.temp) : null;
 
   return {
     available: true,
@@ -72,12 +113,14 @@ export async function fetchMetarObservation(lat, lon, userAgent, fetchImpl = fet
     providerName: "NOAA Aviation Weather Center (METAR)",
     observedAtUtc: obsIso,
     stationId: best.icaoId || "UNKNOWN",
+    condition: parsed.condition,
+    temperatureC: tempVal,
     isRaining: parsed.isRaining,
     isFoggy: parsed.isFoggy,
     severeWeatherWarning: parsed.severeWeatherWarning,
     summary: best.wxString
-      ? `Observed ${best.wxString} at station ${best.icaoId || "local"}`
-      : `Clear / no precipitation observed at station ${best.icaoId || "local"}`,
+      ? `${weatherConditionLabel(parsed.condition)} (${best.wxString}) at ${best.icaoId || "local"}${tempVal !== null ? ` · ${tempVal}°C` : ""}`
+      : `${weatherConditionLabel(parsed.condition)} observed at ${best.icaoId || "local"}${tempVal !== null ? ` · ${tempVal}°C` : ""}`,
   };
 }
 
@@ -88,7 +131,7 @@ export async function fetchMetNoForecast(lat, lon, userAgent, fetchImpl = fetch)
   const url = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`;
   const response = await fetchImpl(url, {
     headers: {
-      "User-Agent": userAgent || "GhostStreet/1.0 (https://ghoststreet.pages.dev)",
+      "User-Agent": userAgent || "Sooril/1.0 (https://ghost-street.pages.dev)",
       Accept: "application/json",
     },
   });
@@ -99,25 +142,25 @@ export async function fetchMetNoForecast(lat, lon, userAgent, fetchImpl = fetch)
 
   const data = await response.json();
   const firstEntry = data?.properties?.timeseries?.[0];
-  const symbolCode =
-    firstEntry?.data?.next_1_hours?.summary?.symbol_code ||
-    firstEntry?.data?.instant?.details?.fog_area_fraction > 40
-      ? "fog"
-      : "";
+  const rawSym = firstEntry?.data?.next_1_hours?.summary?.symbol_code || "";
+  const fogFrac = firstEntry?.data?.instant?.details?.fog_area_fraction ?? 0;
+  const symbolCode = rawSym || (fogFrac > 40 ? "fog" : "clearsky");
   const parsed = parseMetNorwaySymbol(symbolCode);
+  const rawTemp = firstEntry?.data?.instant?.details?.air_temperature;
+  const tempVal = typeof rawTemp === "number" && Number.isFinite(rawTemp) ? Math.round(rawTemp) : null;
 
   return {
     available: true,
     sourceKind: "forecast",
-    providerName: "MET Norway Locationforecast 2.0 (CC BY 4.0 — Forecast, not station observation)",
+    providerName: "MET Norway Locationforecast 2.0 (CC BY 4.0 — Forecast)",
     observedAtUtc: firstEntry?.time || new Date().toISOString(),
     stationId: null,
+    condition: parsed.condition,
+    temperatureC: tempVal,
     isRaining: parsed.isRaining,
     isFoggy: parsed.isFoggy,
     severeWeatherWarning: parsed.severeWeatherWarning,
-    summary: symbolCode
-      ? `1-hour forecast model indicates: ${symbolCode.replace(/_/g, " ")}`
-      : "1-hour forecast model indicates dry/clear conditions",
+    summary: `${weatherConditionLabel(parsed.condition)} forecast${tempVal !== null ? ` · ${tempVal}°C` : ""} (${symbolCode.replace(/_/g, " ")})`,
   };
 }
 
@@ -128,6 +171,8 @@ export function buildUnavailableWeatherStatus(reason = "Weather verification is 
     providerName: "None",
     observedAtUtc: null,
     stationId: null,
+    condition: null,
+    temperatureC: null,
     isRaining: false,
     isFoggy: false,
     severeWeatherWarning: false,

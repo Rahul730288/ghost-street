@@ -4,11 +4,15 @@ import {
   CalendarClock,
   CheckCircle2,
   CloudRain,
+  Cloud,
+  CloudFog,
   Clock,
-  FileAudio,
   MapPin,
   Mic,
+  RefreshCw,
   ShieldCheck,
+  Sun,
+  Timer,
   Upload,
   AlertTriangle,
 } from "lucide-react";
@@ -19,10 +23,16 @@ import {
   MAX_AUDIO_DURATION_SECONDS,
   validateAudioUpload,
 } from "@shared/audioValidation";
-import { computeAnniversaryUnlockUtc, type UnlockType, type WeatherCondition } from "@shared/unlock";
-import { ghostApi } from "@/lib/api";
+import {
+  computeAnniversaryUnlockUtc,
+  computeDurationUnlockUtc,
+  type UnlockType,
+} from "@shared/unlock";
+import { weatherConditionLabel } from "@shared/weather";
 import { useAuth } from "@/context/AuthContext";
 import { useCapsuleComposer } from "@/context/CapsuleComposerContext";
+import { useWorld } from "@/context/WorldContext";
+import { ghostApi } from "@/lib/api";
 import { AudioRecorderStudio } from "@/components/AudioRecorderStudio";
 import { AudioWaveformPlayer } from "@/components/AudioWaveformPlayer";
 import { Button } from "@/components/ui/button";
@@ -32,22 +42,22 @@ import { Badge } from "@/components/ui/badge";
 
 function ComposerSubNav({ active }: { active: string }) {
   const tabs = [
-    { key: "hub", to: "/create", label: "Overview & Submit" },
-    { key: "record", to: "/create/record", label: "1. Record" },
-    { key: "upload", to: "/create/upload", label: "2. Upload" },
-    { key: "location", to: "/create/location", label: "3. Location" },
-    { key: "unlock", to: "/create/unlock", label: "4. Unlock Rule" },
+    { key: "hub", to: "/create", label: "Studio" },
+    { key: "record", to: "/create/record", label: "Voice" },
+    { key: "upload", to: "/create/upload", label: "Upload" },
+    { key: "location", to: "/create/location", label: "Place" },
+    { key: "unlock", to: "/create/unlock", label: "When It Opens" },
   ];
   return (
-    <div className="flex flex-wrap gap-2 border-b border-[#262A27] pb-4">
+    <div className="flex flex-wrap gap-1.5 border-b border-[var(--border-soft)] pb-3">
       {tabs.map((t) => (
         <Link
           key={t.key}
           to={t.to}
-          className={`rounded-md px-3 py-1.5 text-xs font-mono-tech transition-colors ${
+          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
             active === t.key
-              ? "bg-[#C85A32] text-[#EDEAE0]"
-              : "border border-[#262A27] bg-[#121413] text-[#8E9289] hover:text-[#EDEAE0]"
+              ? "bg-[var(--accent-coral)] text-white"
+              : "bg-[var(--bg-subtle)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
           }`}
         >
           {t.label}
@@ -57,18 +67,386 @@ function ComposerSubNav({ active }: { active: string }) {
   );
 }
 
+/** Shared Live Weather Imprint Card (reads actual regional weather — user never fakes rain!) */
+function LiveWeatherImprintPanel() {
+  const { draft, updateDraft } = useCapsuleComposer();
+  const { refreshLiveWeather } = useWorld();
+  const [checking, setChecking] = useState(false);
+  const [statusNote, setStatusNote] = useState<string | null>(draft.detectedWeatherSummary);
+
+  async function detectNow() {
+    if (draft.latitude === null || draft.longitude === null) return;
+    setChecking(true);
+    setStatusNote(null);
+    const wx = await refreshLiveWeather(draft.latitude, draft.longitude);
+    setChecking(false);
+    if (wx?.available && wx.condition) {
+      updateDraft({
+        weatherCondition: wx.condition,
+        imprintLiveWeather: true,
+        detectedWeatherSummary: wx.summary,
+      });
+      setStatusNote(wx.summary);
+    } else {
+      setStatusNote("Live weather service is temporarily unreachable. Try again in a moment.");
+    }
+  }
+
+  useEffect(() => {
+    if (!draft.detectedWeatherSummary && draft.latitude !== null && draft.longitude !== null) {
+      void detectNow();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.latitude, draft.longitude]);
+
+  const Icon =
+    draft.weatherCondition === "rain" || draft.weatherCondition === "drizzle" || draft.weatherCondition === "thunderstorm"
+      ? CloudRain
+      : draft.weatherCondition === "fog"
+        ? CloudFog
+        : draft.weatherCondition === "clouds"
+          ? Cloud
+          : Sun;
+
+  return (
+    <div className="rounded-2xl border border-[var(--accent-cobalt)]/25 bg-[var(--accent-cobalt)]/8 p-4 space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-sm font-semibold text-[var(--accent-cobalt)]">
+          <Icon className="h-4.5 w-4.5" />
+          <span>Stamped with Live Sky: {weatherConditionLabel(draft.weatherCondition)}</span>
+        </div>
+        <Button type="button" size="sm" variant="outline" onClick={() => void detectNow()} disabled={checking}>
+          <RefreshCw className={`h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`} />
+          {checking ? "Reading..." : "Refresh Sky"}
+        </Button>
+      </div>
+      <p className="text-xs text-[var(--ink-secondary)] leading-relaxed">
+        Instead of picking a fake weather toggle, Sooril automatically reads the real weather at
+        your spot right now. Go outside in rain and record to seal it to rain; someone later must
+        match that exact weather to listen.
+      </p>
+      {statusNote && (
+        <p className="text-xs font-medium text-[var(--ink-primary)]">
+          Latest check: {statusNote}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Shared Flexible Unlock Rule Builder (Open Now, Custom Duration, ANY Daily Time, Live Weather, Exact Date) */
+function UnlockRuleStudio() {
+  const { draft, updateDraft } = useCapsuleComposer();
+  const [timerMode, setTimerMode] = useState<"duration" | "exact">("duration");
+
+  const durationResult = computeDurationUnlockUtc(
+    new Date().toISOString(),
+    {
+      years: draft.timerYears,
+      months: draft.timerMonths,
+      days: draft.timerDays,
+      hours: draft.timerHours,
+      minutes: draft.timerMinutes,
+    },
+    draft.timezone || "Asia/Kolkata"
+  );
+
+  function applyTimerPreset(patch: {
+    timerYears?: number;
+    timerMonths?: number;
+    timerDays?: number;
+    timerHours?: number;
+    timerMinutes?: number;
+  }) {
+    const next = {
+      timerYears: patch.timerYears ?? 0,
+      timerMonths: patch.timerMonths ?? 0,
+      timerDays: patch.timerDays ?? 0,
+      timerHours: patch.timerHours ?? 0,
+      timerMinutes: patch.timerMinutes ?? 0,
+    };
+    const res = computeDurationUnlockUtc(
+      new Date().toISOString(),
+      {
+        years: next.timerYears,
+        months: next.timerMonths,
+        days: next.timerDays,
+        hours: next.timerHours,
+        minutes: next.timerMinutes,
+      },
+      draft.timezone || "Asia/Kolkata"
+    );
+    updateDraft({
+      ...next,
+      unlockType: "custom_date",
+      customUnlockWallClock: res.ok ? res.unlockAtUtc : draft.customUnlockWallClock,
+    });
+  }
+
+  function setTimePreset(startTime: string, endTime: string) {
+    updateDraft({ unlockType: "time_window", startTime, endTime });
+  }
+
+  const modes: Array<{ id: UnlockType; title: string; subtitle: string; icon: React.ElementType; color: string }> = [
+    {
+      id: "always",
+      title: "Open on arrival",
+      subtitle: "Play instantly within 25m",
+      icon: CheckCircle2,
+      color: "var(--accent-emerald)",
+    },
+    {
+      id: "custom_date",
+      title: "Wait timer / date",
+      subtitle: "Minutes, days, years — anything",
+      icon: Timer,
+      color: "var(--accent-coral)",
+    },
+    {
+      id: "time_window",
+      title: "Daily custom hours",
+      subtitle: "Pick ANY start & end time",
+      icon: Clock,
+      color: "var(--accent-amber)",
+    },
+    {
+      id: "weather",
+      title: "Live weather seal",
+      subtitle: "Stamps today's real sky here",
+      icon: CloudRain,
+      color: "var(--accent-cobalt)",
+    },
+  ];
+
+  const activeMode: UnlockType =
+    draft.unlockType === "one_year" || draft.unlockType === "three_year"
+      ? "custom_date"
+      : draft.unlockType;
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        {modes.map((m) => {
+          const Icon = m.icon;
+          const selected = activeMode === m.id;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => updateDraft({ unlockType: m.id })}
+              className={`rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                selected
+                  ? "border-[var(--accent-coral)] bg-[var(--bg-surface-solid)] shadow-sm ring-2 ring-[var(--accent-coral)]/20"
+                  : "border-[var(--border-soft)] bg-[var(--bg-subtle)]/70 hover:bg-[var(--bg-surface-solid)]"
+              }`}
+            >
+              <Icon className="h-5 w-5 mb-2" style={{ color: m.color }} />
+              <div className="text-xs sm:text-sm font-bold text-[var(--ink-primary)] leading-tight">
+                {m.title}
+              </div>
+              <div className="mt-0.5 text-[11px] text-[var(--ink-secondary)] leading-snug">
+                {m.subtitle}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 1. Custom Wait Timer OR Exact Calendar Date */}
+      {activeMode === "custom_date" && (
+        <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-surface-solid)] p-4 space-y-4">
+          <div className="inline-flex rounded-full bg-[var(--bg-subtle)] p-1 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => setTimerMode("duration")}
+              className={`rounded-full px-3.5 py-1 cursor-pointer transition-colors ${
+                timerMode === "duration" ? "bg-[var(--accent-coral)] text-white" : "text-[var(--ink-secondary)]"
+              }`}
+            >
+              Wait duration
+            </button>
+            <button
+              type="button"
+              onClick={() => setTimerMode("exact")}
+              className={`rounded-full px-3.5 py-1 cursor-pointer transition-colors ${
+                timerMode === "exact" ? "bg-[var(--accent-coral)] text-white" : "text-[var(--ink-secondary)]"
+              }`}
+            >
+              Exact date &amp; time
+            </button>
+          </div>
+
+          {timerMode === "duration" ? (
+            <div className="space-y-4">
+              {/* Quick 1-tap presets from minutes to 5 years */}
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: "5 min", patch: { timerMinutes: 5 } },
+                  { label: "30 min", patch: { timerMinutes: 30 } },
+                  { label: "6 hrs", patch: { timerHours: 6 } },
+                  { label: "1 day", patch: { timerDays: 1 } },
+                  { label: "1 week", patch: { timerDays: 7 } },
+                  { label: "1 mo", patch: { timerMonths: 1 } },
+                  { label: "6 mo", patch: { timerMonths: 6 } },
+                  { label: "1 yr", patch: { timerYears: 1 } },
+                  { label: "2 yrs", patch: { timerYears: 2 } },
+                  { label: "3 yrs", patch: { timerYears: 3 } },
+                  { label: "5 yrs", patch: { timerYears: 5 } },
+                ].map((p) => (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => applyTimerPreset(p.patch)}
+                    className="rounded-full border border-[var(--border-soft)] bg-[var(--bg-subtle)] px-3 py-1 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-coral)] hover:text-[var(--accent-coral)] cursor-pointer"
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Exact numeric inputs for Years, Months, Days, Hours, Minutes */}
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                {(
+                  [
+                    { key: "timerYears", label: "Years", max: 10 },
+                    { key: "timerMonths", label: "Months", max: 11 },
+                    { key: "timerDays", label: "Days", max: 365 },
+                    { key: "timerHours", label: "Hours", max: 23 },
+                    { key: "timerMinutes", label: "Minutes", max: 59 },
+                  ] as const
+                ).map((field) => (
+                  <label key={field.key} className="space-y-1">
+                    <span className="block text-[11px] font-semibold text-[var(--ink-secondary)]">
+                      {field.label}
+                    </span>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={field.max}
+                      value={draft[field.key]}
+                      onChange={(e) => {
+                        const val = Math.max(0, Math.min(field.max, Math.floor(Number(e.target.value) || 0)));
+                        updateDraft({
+                          [field.key]: val,
+                          unlockType: "custom_date",
+                          customUnlockWallClock: "",
+                        });
+                      }}
+                      className="h-10 text-center font-semibold"
+                    />
+                  </label>
+                ))}
+              </div>
+
+              <div className="rounded-xl bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs">
+                {durationResult.ok ? (
+                  <span className="text-[var(--ink-primary)] font-medium">
+                    Opens on <strong>{durationResult.localWallClockSummary}</strong> ({durationResult.unlockTimezone})
+                  </span>
+                ) : (
+                  <span className="text-red-600 font-medium">{durationResult.error}</span>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1">
+                <span className="block text-xs font-semibold text-[var(--ink-secondary)]">
+                  Target date &amp; time
+                </span>
+                <Input
+                  id="custom-dt"
+                  type="datetime-local"
+                  value={draft.customUnlockWallClock}
+                  onChange={(e) => updateDraft({ customUnlockWallClock: e.target.value, unlockType: "custom_date" })}
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="block text-xs font-semibold text-[var(--ink-secondary)]">
+                  Timezone
+                </span>
+                <Input
+                  value={draft.timezone}
+                  onChange={(e) => updateDraft({ timezone: e.target.value })}
+                />
+              </label>
+            </div>
+          )}
+
+          <p className="text-[11px] text-[var(--ink-secondary)]">
+            Locked on the server clock — changing your phone's date cannot open it early. Note: free hosting
+            doesn't guarantee multi-year storage, so download a backup copy after uploading.
+          </p>
+        </div>
+      )}
+
+      {/* 2. ANY Custom Daily Time Window (NOT restricted to 2 AM / 6 AM!) */}
+      {activeMode === "time_window" && (
+        <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-surface-solid)] p-4 space-y-3.5">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { label: "Morning 07–10", s: "07:00", e: "10:00" },
+              { label: "Afternoon 13–16", s: "13:00", e: "16:00" },
+              { label: "Golden Hr 17–19", s: "17:00", e: "19:00" },
+              { label: "Evening 20–23", s: "20:00", e: "23:00" },
+              { label: "Late Night 00–03", s: "00:00", e: "03:00" },
+            ].map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => setTimePreset(p.s, p.e)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold cursor-pointer ${
+                  draft.startTime === p.s && draft.endTime === p.e
+                    ? "bg-[var(--accent-amber)] text-white"
+                    : "bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:opacity-80"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1">
+              <span className="block text-xs font-semibold text-[var(--ink-secondary)]">Opens at</span>
+              <Input
+                type="time"
+                value={draft.startTime}
+                onChange={(e) => updateDraft({ startTime: e.target.value, unlockType: "time_window" })}
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="block text-xs font-semibold text-[var(--ink-secondary)]">Closes at</span>
+              <Input
+                type="time"
+                value={draft.endTime}
+                onChange={(e) => updateDraft({ endTime: e.target.value, unlockType: "time_window" })}
+              />
+            </label>
+          </div>
+          <p className="text-[11px] text-[var(--ink-secondary)]">
+            Checked daily in <strong>{draft.timezone}</strong>. Overnight ranges (like 22:00 → 04:00) work automatically.
+          </p>
+        </div>
+      )}
+
+      {/* 3. Automatic Live Weather Imprint */}
+      {activeMode === "weather" && <LiveWeatherImprintPanel />}
+    </div>
+  );
+}
+
 export function RecordAudioPage() {
   const navigate = useNavigate();
   const { draft, updateDraft } = useCapsuleComposer();
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 space-y-6">
       <ComposerSubNav active="record" />
       <div className="space-y-1">
-        <h1 className="font-editorial text-3xl">Record Voice Capsule</h1>
-        <p className="text-sm text-[#8E9289]">
-          Speak directly into your browser microphone (60 seconds maximum). Recordings remain stored
-          privately until approved by a moderator.
+        <h1 className="font-display text-3xl font-bold">Record your voice</h1>
+        <p className="text-sm text-[var(--ink-secondary)]">
+          Up to 60 seconds. Stored privately until approved for public discovery.
         </p>
       </div>
 
@@ -85,11 +463,11 @@ export function RecordAudioPage() {
       />
 
       <div className="flex justify-between">
-        <Link to="/create/upload" className="text-xs text-[#E5A93B] hover:underline self-center">
-          Prefer uploading an existing audio file? →
+        <Link to="/create/upload" className="text-xs font-semibold text-[var(--accent-coral)] hover:underline self-center">
+          Or upload an audio file →
         </Link>
         <Button type="button" onClick={() => navigate("/create/location")}>
-          Continue to Location →
+          Next: Place →
         </Button>
       </div>
     </div>
@@ -123,8 +501,6 @@ export function UploadAudioPage() {
 
     const arrayBuf = await file.arrayBuffer();
     const bytes = new Uint8Array(arrayBuf);
-
-    // Measure audio duration via HTMLAudioElement metadata
     const objUrl = URL.createObjectURL(file);
     let durationSec = 10;
     try {
@@ -133,11 +509,11 @@ export function UploadAudioPage() {
         audio.preload = "metadata";
         audio.src = objUrl;
         audio.onloadedmetadata = () => resolve(Math.ceil(audio.duration || 1));
-        audio.onerror = () => reject(new Error("Browser could not decode audio metadata."));
+        audio.onerror = () => reject(new Error("Could not decode audio."));
       });
     } catch {
       URL.revokeObjectURL(objUrl);
-      setError("Could not verify audio duration. Choose a valid MP3, WAV, OGG, WebM, or M4A file.");
+      setError("Choose a valid MP3, WAV, OGG, WebM, or M4A audio file.");
       return;
     }
     URL.revokeObjectURL(objUrl);
@@ -162,13 +538,12 @@ export function UploadAudioPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 space-y-6">
       <ComposerSubNav active="upload" />
       <div className="space-y-1">
-        <h1 className="font-editorial text-3xl">Upload Audio Recording</h1>
-        <p className="text-sm text-[#8E9289]">
-          Compatible fallback when microphone capture is unavailable. Max 5 MB, max 60 seconds.
-          Allowed MIME types: {ALLOWED_AUDIO_MIME_TYPES.join(", ")}.
+        <h1 className="font-display text-3xl font-bold">Upload an audio clip</h1>
+        <p className="text-sm text-[var(--ink-secondary)]">
+          Max 5 MB · Max 60 seconds ({ALLOWED_AUDIO_MIME_TYPES.join(", ")}).
         </p>
       </div>
 
@@ -176,24 +551,18 @@ export function UploadAudioPage() {
         <CardContent className="pt-6 space-y-4">
           <label
             htmlFor="audio-file-input"
-            className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#3A403B] bg-[#0A0B0A] p-8 text-center cursor-pointer hover:border-[#E5A93B]"
+            className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[var(--border-strong)] bg-[var(--bg-subtle)]/60 p-8 text-center cursor-pointer hover:border-[var(--accent-coral)] transition-colors"
           >
-            <Upload className="h-6 w-6 text-[#C85A32]" />
-            <span className="text-sm text-[#EDEAE0]">Select an audio file from your device</span>
-            <span className="text-xs text-[#8E9289]">
-              Magic-byte signature &amp; duration verified before private upload
+            <Upload className="h-6 w-6 text-[var(--accent-coral)]" />
+            <span className="text-sm font-semibold text-[var(--ink-primary)]">
+              Tap to choose an audio file
             </span>
-            <input
-              id="audio-file-input"
-              type="file"
-              accept="audio/*"
-              onChange={handleFileChange}
-              className="sr-only"
-            />
+            <span className="text-xs text-[var(--ink-secondary)]">Verified privately before upload</span>
+            <input id="audio-file-input" type="file" accept="audio/*" onChange={handleFileChange} className="sr-only" />
           </label>
 
           {error && (
-            <div role="alert" className="rounded border border-[#B3392B]/60 bg-[#B3392B]/15 p-3 text-xs text-[#F28C82]">
+            <div role="alert" className="rounded-xl bg-red-500/12 border border-red-500/30 p-3 text-xs text-red-600">
               {error}
             </div>
           )}
@@ -201,7 +570,7 @@ export function UploadAudioPage() {
           {previewUrl && draft.audioBlob && (
             <AudioWaveformPlayer
               srcUrl={previewUrl}
-              title="Uploaded File Preview"
+              title="Uploaded Clip Preview"
               durationSeconds={draft.audioDurationSeconds}
               allowDownload
             />
@@ -211,10 +580,10 @@ export function UploadAudioPage() {
 
       <div className="flex justify-between">
         <Link to="/create/record">
-          <Button type="button" variant="outline">← Back to Record</Button>
+          <Button type="button" variant="outline">← Record</Button>
         </Link>
         <Button type="button" onClick={() => navigate("/create/location")}>
-          Continue to Location →
+          Next: Place →
         </Button>
       </div>
     </div>
@@ -225,48 +594,52 @@ export function SelectLocationPage() {
   const navigate = useNavigate();
   const { launchZones } = useAuth();
   const { draft, updateDraft } = useCapsuleComposer();
+  const { refreshLiveWeather } = useWorld();
   const [geoMsg, setGeoMsg] = useState<string | null>(null);
 
   function useCurrentGps() {
     setGeoMsg(null);
     if (!navigator.geolocation) {
-      setGeoMsg("Geolocation unavailable in this browser.");
+      setGeoMsg("Location is unavailable in this browser.");
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         if (pos.coords.accuracy > 65) {
-          setGeoMsg(`Accuracy ±${Math.round(pos.coords.accuracy)}m is too coarse. Step outdoors and retry.`);
+          setGeoMsg(`GPS accuracy (±${Math.round(pos.coords.accuracy)}m) is too wide. Step outdoors and try again.`);
           return;
         }
-        updateDraft({
-          latitude: Number(pos.coords.latitude.toFixed(6)),
-          longitude: Number(pos.coords.longitude.toFixed(6)),
-        });
-        setGeoMsg(`Captured safe placement coordinates (±${Math.round(pos.coords.accuracy)}m).`);
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lon = Number(pos.coords.longitude.toFixed(6));
+        updateDraft({ latitude: lat, longitude: lon });
+        setGeoMsg(`Spot captured (±${Math.round(pos.coords.accuracy)}m). Reading live weather...`);
+        const wx = await refreshLiveWeather(lat, lon);
+        if (wx?.available && wx.condition) {
+          updateDraft({ weatherCondition: wx.condition, detectedWeatherSummary: wx.summary });
+          setGeoMsg(`Spot captured (±${Math.round(pos.coords.accuracy)}m) · Live sky: ${wx.summary}`);
+        }
       },
-      (err) => setGeoMsg(err.message || "Could not fetch location"),
+      (err) => setGeoMsg(err.message || "Could not get location."),
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 space-y-6">
       <ComposerSubNav active="location" />
       <div className="space-y-1">
-        <h1 className="font-editorial text-3xl">Select Safe Public Location</h1>
-        <p className="text-sm text-[#8E9289]">
-          Coordinates are stored in a restricted server table and never returned on public API
-          endpoints. Choose only safe pedestrian public spots.
+        <h1 className="font-display text-3xl font-bold">Choose a safe public spot</h1>
+        <p className="text-sm text-[var(--ink-secondary)]">
+          Exact coordinates stay strictly private on our server and are never shown publicly.
         </p>
       </div>
 
       <Card>
         <CardContent className="pt-6 space-y-4">
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={useCurrentGps}>
-              <MapPin className="h-4 w-4 text-[#7FA650]" />
-              Capture My Current Public Spot
+            <Button type="button" onClick={useCurrentGps}>
+              <MapPin className="h-4 w-4" />
+              Use My Current Spot
             </Button>
             {launchZones
               .filter((z) => !z.isDemo)
@@ -275,7 +648,7 @@ export function SelectLocationPage() {
                   key={z.id}
                   type="button"
                   size="sm"
-                  variant={draft.launchZoneId === z.id ? "amber" : "outline"}
+                  variant={draft.launchZoneId === z.id ? "default" : "outline"}
                   onClick={() =>
                     updateDraft({
                       launchZoneId: z.id,
@@ -285,85 +658,70 @@ export function SelectLocationPage() {
                     })
                   }
                 >
-                  Use Launch Zone: {z.city}
+                  {z.city}
                 </Button>
               ))}
           </div>
 
-          {geoMsg && <p className="text-xs text-[#E5A93B]">{geoMsg}</p>}
+          {geoMsg && <p className="text-xs font-medium text-[var(--accent-cobalt)]">{geoMsg}</p>}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="cap-lat" className="text-xs font-mono-tech text-[#B5B8AF]">
-                Latitude (Private)
-              </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1">
+              <span className="text-xs font-semibold text-[var(--ink-secondary)]">Latitude (Private)</span>
               <Input
-                id="cap-lat"
                 type="number"
                 step="0.000001"
                 value={draft.latitude ?? ""}
                 onChange={(e) => updateDraft({ latitude: Number(e.target.value) })}
               />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="cap-lon" className="text-xs font-mono-tech text-[#B5B8AF]">
-                Longitude (Private)
-              </label>
+            </label>
+            <label className="space-y-1">
+              <span className="text-xs font-semibold text-[var(--ink-secondary)]">Longitude (Private)</span>
               <Input
-                id="cap-lon"
                 type="number"
                 step="0.000001"
                 value={draft.longitude ?? ""}
                 onChange={(e) => updateDraft({ longitude: Number(e.target.value) })}
               />
-            </div>
+            </label>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="cap-label" className="text-xs font-mono-tech text-[#B5B8AF]">
-                Coarse Public Landmark Label (Never exact home address)
-              </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1">
+              <span className="text-xs font-semibold text-[var(--ink-secondary)]">Public Landmark Label</span>
               <Input
-                id="cap-label"
                 value={draft.locationLabelCoarse}
                 onChange={(e) => updateDraft({ locationLabelCoarse: e.target.value })}
-                placeholder="e.g. Corner bench near 12th Main park gate"
+                placeholder="e.g. Corner bench near park gate"
               />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="cap-tz" className="text-xs font-mono-tech text-[#B5B8AF]">
-                Local IANA Timezone
-              </label>
+            </label>
+            <label className="space-y-1">
+              <span className="text-xs font-semibold text-[var(--ink-secondary)]">Timezone</span>
               <Input
-                id="cap-tz"
                 value={draft.timezone}
                 onChange={(e) => updateDraft({ timezone: e.target.value })}
               />
-            </div>
+            </label>
           </div>
 
-          <label className="flex items-start gap-2.5 text-xs text-[#B5B8AF] cursor-pointer pt-2">
+          <label className="flex items-start gap-2.5 text-xs text-[var(--ink-secondary)] cursor-pointer pt-1">
             <input
               type="checkbox"
               checked={draft.publicLocationConfirmed}
               onChange={(e) => updateDraft({ publicLocationConfirmed: e.target.checked })}
-              className="mt-0.5 accent-[#7FA650]"
+              className="mt-0.5 accent-[var(--accent-emerald)]"
             />
-            <span>
-              I confirm this spot is a safe, publicly accessible street or park—not a private home,
-              schoolyard, hospital, highway, or restricted area.
-            </span>
+            <span>I confirm this is a safe, public pedestrian spot — not private property or a restricted area.</span>
           </label>
         </CardContent>
       </Card>
 
       <div className="flex justify-between">
         <Link to="/create/record">
-          <Button type="button" variant="outline">← Back to Audio</Button>
+          <Button type="button" variant="outline">← Back</Button>
         </Link>
         <Button type="button" onClick={() => navigate("/create/unlock")}>
-          Continue to Unlock Rule →
+          Next: When It Opens →
         </Button>
       </div>
     </div>
@@ -372,112 +730,24 @@ export function SelectLocationPage() {
 
 export function SelectUnlockPage() {
   const navigate = useNavigate();
-  const { draft, updateDraft } = useCapsuleComposer();
-
-  const rules: Array<{ id: UnlockType; title: string; desc: string; route?: string }> = [
-    { id: "always", title: "Open on Proximity Discovery", desc: "Unlocks immediately when an explorer enters 25 metres." },
-    { id: "time_window", title: "Night Window (01:00–03:00)", desc: "Verified against location timezone on server; discover safely by day." },
-    { id: "weather", title: "Weather Lock (Rain or Fog)", desc: "Opens only when live weather observations verify rain or fog." },
-    { id: "one_year", title: "One-Year Time Capsule", desc: "Opens 1 calendar year from creation.", route: "/capsules/one-year" },
-    { id: "three_year", title: "Three-Year Time Capsule", desc: "Opens 3 calendar years from creation.", route: "/capsules/three-year" },
-    { id: "custom_date", title: "Custom Future Date", desc: "Choose an exact future date and timezone.", route: "/capsules/custom-date" },
-  ];
-
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 space-y-6">
       <ComposerSubNav active="unlock" />
       <div className="space-y-1">
-        <h1 className="font-editorial text-3xl">Select Unlock Condition</h1>
-        <p className="text-sm text-[#8E9289]">
-          All unlock rules are verified on the server. Browser clocks cannot unlock capsules early.
+        <h1 className="font-display text-3xl font-bold">When should it open?</h1>
+        <p className="text-sm text-[var(--ink-secondary)]">
+          Choose open access, any countdown timer (minutes to years), custom daily hours, or seal it to today's real weather.
         </p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {rules.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            onClick={() => updateDraft({ unlockType: r.id })}
-            className={`text-left rounded-lg border p-4 transition-colors cursor-pointer ${
-              draft.unlockType === r.id
-                ? "border-[#E5A93B] bg-[#181B19]"
-                : "border-[#262A27] bg-[#121413] hover:border-[#3A403B]"
-            }`}
-          >
-            <div className="flex items-center justify-between">
-              <span className="font-editorial text-lg text-[#EDEAE0]">{r.title}</span>
-              {draft.unlockType === r.id && <CheckCircle2 className="h-4 w-4 text-[#7FA650]" />}
-            </div>
-            <p className="mt-1 text-xs text-[#8E9289]">{r.desc}</p>
-            {r.route && (
-              <Link
-                to={r.route}
-                onClick={(e) => e.stopPropagation()}
-                className="mt-2 inline-block text-[11px] text-[#E5A93B] hover:underline"
-              >
-                Open dedicated {r.title} studio →
-              </Link>
-            )}
-          </button>
-        ))}
-      </div>
-
-      {draft.unlockType === "time_window" && (
-        <Card>
-          <CardContent className="pt-5 grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label className="text-xs font-mono-tech text-[#8E9289]">Start Window (HH:MM)</label>
-              <Input value={draft.startTime} onChange={(e) => updateDraft({ startTime: e.target.value })} />
-            </div>
-            <div className="space-y-1">
-              <label className="text-xs font-mono-tech text-[#8E9289]">End Window (HH:MM)</label>
-              <Input value={draft.endTime} onChange={(e) => updateDraft({ endTime: e.target.value })} />
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {draft.unlockType === "weather" && (
-        <Card>
-          <CardContent className="pt-5 flex gap-3">
-            {(["rain", "fog"] as WeatherCondition[]).map((cond) => (
-              <Button
-                key={cond}
-                type="button"
-                variant={draft.weatherCondition === cond ? "amber" : "outline"}
-                onClick={() => updateDraft({ weatherCondition: cond })}
-              >
-                <CloudRain className="h-4 w-4" />
-                Unlock in {cond === "rain" ? "Rain" : "Fog"}
-              </Button>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {draft.unlockType === "custom_date" && (
-        <Card>
-          <CardContent className="pt-5 space-y-2">
-            <label htmlFor="custom-dt" className="text-xs font-mono-tech text-[#8E9289]">
-              Future Date &amp; Time ({draft.timezone})
-            </label>
-            <Input
-              id="custom-dt"
-              type="datetime-local"
-              value={draft.customUnlockWallClock}
-              onChange={(e) => updateDraft({ customUnlockWallClock: e.target.value })}
-            />
-          </CardContent>
-        </Card>
-      )}
+      <UnlockRuleStudio />
 
       <div className="flex justify-between">
         <Link to="/create/location">
-          <Button type="button" variant="outline">← Back to Location</Button>
+          <Button type="button" variant="outline">← Place</Button>
         </Link>
         <Button type="button" onClick={() => navigate("/create")}>
-          Review &amp; Submit Capsule →
+          Review &amp; Drop →
         </Button>
       </div>
     </div>
@@ -490,31 +760,23 @@ export function OneYearCapsulePage() {
   const preview = computeAnniversaryUnlockUtc(new Date().toISOString(), 1, draft.timezone || "Asia/Kolkata");
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 space-y-6">
-      <Badge variant="amber">One-Year Time Capsule</Badge>
-      <h1 className="font-editorial text-4xl">Open After One Year</h1>
-      <p className="text-sm text-[#8E9289] leading-relaxed">
-        Speak to someone—or yourself—one year from today. Your capsule remains cryptographically
-        time-sealed on our server until the calendar anniversary arrives.
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 space-y-6">
+      <Badge variant="amber">1-Year Time Vault</Badge>
+      <h1 className="font-display text-3xl sm:text-4xl font-bold">Open After One Year</h1>
+      <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
+        Seal a voice to yourself or someone else for a full year. Want 2 years, 6 months, or 45 minutes instead? Use our flexible timer in the Studio!
       </p>
 
-      <Card className="border-[#E5A93B]/40">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <CalendarClock className="h-5 w-5 text-[#E5A93B]" />
-            Server Anniversary Schedule
+            <CalendarClock className="h-5 w-5 text-[var(--accent-amber)]" />
+            Opens on {preview.localWallClockSummary}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm text-[#B5B8AF]">
-          <p>Opening timestamp: <span className="font-mono-tech text-[#EDEAE0]">{preview.localWallClockSummary}</span></p>
-          <p className="text-xs text-[#8E9289]">
-            Leap-year rule: capsules sealed on February 29 open deterministically on March 1 in
-            non-leap years so they never unlock before a full year passes.
-          </p>
-          <p className="text-xs text-[#F08C67]">
-            Storage &amp; backup rule: free-tier hosting cannot guarantee uninterrupted multi-year
-            persistence. Always download your original recording backup after creation.
-          </p>
+        <CardContent className="space-y-3 text-xs text-[var(--ink-secondary)]">
+          <p>Leap-year rule: Feb 29 unlocks deterministically on Mar 1 in non-leap years.</p>
+          <p className="text-[var(--accent-coral)]">Always download your backup copy after uploading.</p>
         </CardContent>
       </Card>
 
@@ -522,11 +784,11 @@ export function OneYearCapsulePage() {
         type="button"
         size="lg"
         onClick={() => {
-          updateDraft({ unlockType: "one_year" });
+          updateDraft({ unlockType: "one_year", timerYears: 1, timerMonths: 0, timerDays: 0, timerHours: 0, timerMinutes: 0 });
           navigate("/create");
         }}
       >
-        Select 1-Year Seal &amp; Continue
+        Use 1-Year Seal in Studio
       </Button>
     </div>
   );
@@ -538,29 +800,24 @@ export function ThreeYearCapsulePage() {
   const preview = computeAnniversaryUnlockUtc(new Date().toISOString(), 3, draft.timezone || "Asia/Kolkata");
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 space-y-6">
-      <Badge variant="rust">Three-Year Time Capsule</Badge>
-      <h1 className="font-editorial text-4xl">Open After Three Years</h1>
-      <p className="text-sm text-[#8E9289] leading-relaxed">
-        Long-horizon urban storytelling. Even if the street changes over three monsoons, your
-        timestamped voice waits silently until the third anniversary.
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 space-y-6">
+      <Badge variant="rust">3-Year Time Vault</Badge>
+      <h1 className="font-display text-3xl sm:text-4xl font-bold">Open After Three Years</h1>
+      <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
+        Save a message for three years from today — controlled strictly by our server clock.
       </p>
 
-      <Card className="border-[#C85A32]/40">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-[#C85A32]" />
-            Three-Year Server Seal
+            <Clock className="h-5 w-5 text-[var(--accent-coral)]" />
+            Opens on {preview.localWallClockSummary}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm text-[#B5B8AF]">
-          <p>Opening timestamp: <span className="font-mono-tech text-[#EDEAE0]">{preview.localWallClockSummary}</span></p>
-          <div className="rounded border border-[#C85A32]/40 bg-[#C85A32]/10 p-3 text-xs text-[#F4B49D] flex gap-2">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-            <span>
-              Honest free-tier guarantee: Supabase Free pauses after 7 inactive days and does not
-              guarantee 3-year archival storage. Download and back up your audio copy in My Capsules.
-            </span>
+        <CardContent className="space-y-3 text-xs text-[var(--ink-secondary)]">
+          <div className="rounded-xl bg-[var(--accent-amber)]/12 p-3 flex gap-2 text-[var(--ink-primary)]">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--accent-amber)] mt-0.5" />
+            <span>Free hosting tiers may pause after inactivity and don't guarantee 3-year archival storage. Keep a local backup copy.</span>
           </div>
         </CardContent>
       </Card>
@@ -569,11 +826,11 @@ export function ThreeYearCapsulePage() {
         type="button"
         size="lg"
         onClick={() => {
-          updateDraft({ unlockType: "three_year" });
+          updateDraft({ unlockType: "three_year", timerYears: 3, timerMonths: 0, timerDays: 0, timerHours: 0, timerMinutes: 0 });
           navigate("/create");
         }}
       >
-        Select 3-Year Seal &amp; Continue
+        Use 3-Year Seal in Studio
       </Button>
     </div>
   );
@@ -581,68 +838,22 @@ export function ThreeYearCapsulePage() {
 
 export function CustomDateCapsulePage() {
   const navigate = useNavigate();
-  const { draft, updateDraft } = useCapsuleComposer();
-  const [dateInput, setDateInput] = useState(draft.customUnlockWallClock || "");
-  const [err, setErr] = useState<string | null>(null);
-
-  function applyCustomDate() {
-    if (!dateInput) {
-      setErr("Choose a future date and time.");
-      return;
-    }
-    const chosen = new Date(dateInput);
-    if (Number.isNaN(chosen.getTime()) || chosen.getTime() <= Date.now() + 60_000) {
-      setErr("Unlock date must be in the future.");
-      return;
-    }
-    updateDraft({ unlockType: "custom_date", customUnlockWallClock: dateInput });
-    navigate("/create");
-  }
-
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 space-y-6">
-      <Badge variant="acid">Custom Future Seal</Badge>
-      <h1 className="font-editorial text-4xl">Custom-Date Time Capsule</h1>
-      <p className="text-sm text-[#8E9289]">
-        Pick an exact future morning or midnight. Both frontend and backend reject past dates and
-        timezone tampering.
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 space-y-6">
+      <Badge variant="acid">Flexible Timer</Badge>
+      <h1 className="font-display text-3xl sm:text-4xl font-bold">Custom Timer &amp; Date</h1>
+      <p className="text-sm text-[var(--ink-secondary)]">
+        Pick exact minutes, hours, days, months, years — or a calendar date and time.
       </p>
-
-      <Card>
-        <CardContent className="pt-6 space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor="custom-date-only" className="text-xs font-mono-tech text-[#B5B8AF]">
-                Target Local Date &amp; Time
-              </label>
-              <Input
-                id="custom-date-only"
-                type="datetime-local"
-                value={dateInput}
-                onChange={(e) => setDateInput(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="custom-tz" className="text-xs font-mono-tech text-[#B5B8AF]">
-                IANA Timezone
-              </label>
-              <Input
-                id="custom-tz"
-                value={draft.timezone}
-                onChange={(e) => updateDraft({ timezone: e.target.value })}
-              />
-            </div>
-          </div>
-          {err && <p className="text-xs text-[#F28C82]">{err}</p>}
-          <Button type="button" onClick={applyCustomDate}>
-            Lock Custom Future Date &amp; Continue
-          </Button>
-        </CardContent>
-      </Card>
+      <UnlockRuleStudio />
+      <Button type="button" size="lg" onClick={() => navigate("/create")}>
+        Continue to Studio →
+      </Button>
     </div>
   );
 }
 
+/** Effortless One-Page Creation Studio (Instagram / Voice Memos simplicity!) */
 export function CreateCapsulePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -661,12 +872,36 @@ export function CreateCapsulePage() {
       return;
     }
     if (!draft.audioBlob) {
-      setError("Record or upload an audio clip before submitting.");
+      setError("Record or upload a voice clip in Step 1 before dropping.");
       return;
     }
     if (draft.latitude === null || draft.longitude === null) {
-      setError("Select a safe public location on Step 3.");
+      setError("Choose a safe public location in Step 2.");
       return;
+    }
+
+    let customUnlockIsoUtc: string | undefined;
+    if (draft.unlockType === "custom_date") {
+      if (draft.customUnlockWallClock && draft.customUnlockWallClock.includes("T") && !draft.customUnlockWallClock.endsWith("Z")) {
+        customUnlockIsoUtc = new Date(draft.customUnlockWallClock).toISOString();
+      } else {
+        const res = computeDurationUnlockUtc(
+          new Date().toISOString(),
+          {
+            years: draft.timerYears,
+            months: draft.timerMonths,
+            days: draft.timerDays,
+            hours: draft.timerHours,
+            minutes: draft.timerMinutes,
+          },
+          draft.timezone || "Asia/Kolkata"
+        );
+        if (!res.ok) {
+          setError(res.error);
+          return;
+        }
+        customUnlockIsoUtc = res.unlockAtUtc;
+      }
     }
 
     setSubmitting(true);
@@ -685,8 +920,10 @@ export function CreateCapsulePage() {
         unlockType: draft.unlockType,
         startTime: draft.startTime,
         endTime: draft.endTime,
-        weatherCondition: draft.weatherCondition,
-        customUnlockWallClock: draft.customUnlockWallClock,
+        weatherCondition: draft.unlockType === "weather" ? draft.weatherCondition : undefined,
+        imprintLiveWeather: draft.unlockType === "weather" ? true : false,
+        customUnlockIsoUtc,
+        customUnlockWallClock: draft.customUnlockWallClock || customUnlockIsoUtc,
         requireRevisitAfterUnlock: draft.requireRevisitAfterUnlock,
         isSyntheticAudio: draft.isSyntheticAudio,
         syntheticDisclosure: draft.syntheticDisclosure,
@@ -704,7 +941,7 @@ export function CreateCapsulePage() {
       setCreatedId(created.capsule.id);
       resetDraft();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Capsule submission failed");
+      setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setSubmitting(false);
     }
@@ -712,22 +949,22 @@ export function CreateCapsulePage() {
 
   if (createdId) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-14 space-y-5">
-        <Card className="border-[#7FA650]">
+      <div className="mx-auto max-w-2xl px-4 py-12 space-y-5">
+        <Card>
           <CardHeader>
-            <Badge variant="acid" className="w-fit mb-2">Stored Privately</Badge>
-            <CardTitle className="text-3xl">Capsule Received</CardTitle>
+            <Badge variant="acid" className="w-fit mb-2">Saved Privately</Badge>
+            <CardTitle className="text-3xl">Voice Drop Received</CardTitle>
             <CardDescription>
-              Your recording was placed into private storage. It will NOT appear on any street radar
-              until a human moderator approves both audio safety and public location compliance.
+              Your audio is safely stored in private review storage. Once a moderator checks safety and
+              public placement, it goes live on the Sooril 3D monument.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
             <Link to="/my-capsules">
-              <Button>View My Capsules &amp; Download Backup</Button>
+              <Button>View My Drops &amp; Backup</Button>
             </Link>
             <Link to="/radar">
-              <Button variant="outline">Back to Ghost Radar</Button>
+              <Button variant="outline">Explore Voices</Button>
             </Link>
           </CardContent>
         </Card>
@@ -736,74 +973,89 @@ export function CreateCapsulePage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-6">
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 space-y-6">
       <ComposerSubNav active="hub" />
 
       <div className="space-y-1">
-        <h1 className="font-editorial text-4xl">Leave a Voice Capsule</h1>
-        <p className="text-sm text-[#8E9289]">
-          Assemble your audio, safe public street location, and unlock seal. Everything begins
-          private pending moderation.
+        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
+          Drop a Voice
+        </h1>
+        <p className="text-sm text-[var(--ink-secondary)]">
+          Record in one minute, stamp today's real weather or any custom timer, and leave it for someone to find.
         </p>
       </div>
 
       {!user && (
-        <div className="rounded-lg border border-[#E5A93B]/40 bg-[#E5A93B]/10 p-4 text-xs text-[#E5A93B] flex flex-wrap items-center justify-between gap-2">
-          <span>Sign in to upload audio capsules into private moderation storage.</span>
-          <Link to="/login" className="underline font-semibold">Sign in →</Link>
+        <div className="rounded-2xl border border-[var(--accent-amber)]/35 bg-[var(--accent-amber)]/10 p-4 text-sm text-[var(--ink-primary)] flex flex-wrap items-center justify-between gap-2">
+          <span>Sign in to save &amp; upload your voice drop.</span>
+          <Link to="/login" className="font-bold text-[var(--accent-coral)] hover:underline">
+            Sign in →
+          </Link>
         </div>
       )}
 
-      {/* Quick Studio Checklist */}
-      <div className="grid gap-3 sm:grid-cols-4 text-xs">
-        <Link to="/create/record" className="rounded-lg border border-[#262A27] bg-[#121413] p-3.5 hover:border-[#E5A93B]/60">
-          <div className="flex items-center gap-2 font-mono-tech text-[#EDEAE0]">
-            <Mic className="h-3.5 w-3.5 text-[#C85A32]" />
-            Audio
-          </div>
-          <p className="mt-1 text-[#8E9289]">
-            {draft.audioBlob
-              ? `Ready (${draft.audioDurationSeconds}s ${draft.audioSource})`
-              : "Record or upload"}
-          </p>
-        </Link>
-
-        <Link to="/create/upload" className="rounded-lg border border-[#262A27] bg-[#121413] p-3.5 hover:border-[#E5A93B]/60">
-          <div className="flex items-center gap-2 font-mono-tech text-[#EDEAE0]">
-            <FileAudio className="h-3.5 w-3.5 text-[#E5A93B]" />
-            File Fallback
-          </div>
-          <p className="mt-1 text-[#8E9289]">MP3, WAV, WebM, OGG, M4A ≤ 5MB</p>
-        </Link>
-
-        <Link to="/create/location" className="rounded-lg border border-[#262A27] bg-[#121413] p-3.5 hover:border-[#E5A93B]/60">
-          <div className="flex items-center gap-2 font-mono-tech text-[#EDEAE0]">
-            <MapPin className="h-3.5 w-3.5 text-[#7FA650]" />
-            Location
-          </div>
-          <p className="mt-1 text-[#8E9289] truncate">{draft.locationLabelCoarse}</p>
-        </Link>
-
-        <Link to="/create/unlock" className="rounded-lg border border-[#262A27] bg-[#121413] p-3.5 hover:border-[#E5A93B]/60">
-          <div className="flex items-center gap-2 font-mono-tech text-[#EDEAE0]">
-            <Clock className="h-3.5 w-3.5 text-[#E5A93B]" />
-            Unlock Rule
-          </div>
-          <p className="mt-1 text-[#8E9289]">{draft.unlockType.replace(/_/g, " ")}</p>
-        </Link>
-      </div>
-
       <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Card 1: Audio Quick Capture */}
         <Card>
-          <CardHeader>
-            <CardTitle>Capsule Metadata</CardTitle>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Mic className="h-5 w-5 text-[var(--accent-coral)]" />
+                1. Your voice
+              </CardTitle>
+              <Link to="/create/upload" className="text-xs font-semibold text-[var(--accent-cobalt)] hover:underline">
+                Upload file instead
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <AudioRecorderStudio
+              existingBlob={draft.audioSource === "recorded" ? draft.audioBlob : null}
+              existingDuration={draft.audioDurationSeconds}
+              onCapture={(blob, duration) =>
+                updateDraft({
+                  audioBlob: blob,
+                  audioDurationSeconds: duration,
+                  audioSource: blob ? "recorded" : null,
+                })
+              }
+            />
+          </CardContent>
+        </Card>
+
+        {/* Card 2: Unlock Rules (Open / Wait Timer / Custom Daily Time / Live Weather) */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <Clock className="h-5 w-5 text-[var(--accent-coral)]" />
+              2. When it opens
+            </CardTitle>
+            <CardDescription>
+              Full control — minutes, days, years, any daily hours, or today's real weather right here.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <UnlockRuleStudio />
+          </CardContent>
+        </Card>
+
+        {/* Card 3: Place & Story Details */}
+        <Card>
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <MapPin className="h-5 w-5 text-[var(--accent-emerald)]" />
+                3. Place &amp; details
+              </CardTitle>
+              <Link to="/create/location" className="text-xs font-semibold text-[var(--accent-coral)] hover:underline">
+                Edit GPS spot ({draft.locationLabelCoarse})
+              </Link>
+            </div>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label htmlFor="cap-title" className="text-xs font-mono-tech text-[#B5B8AF]">
-                  Capsule Title
-                </label>
+              <label className="space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--ink-secondary)]">Title</span>
                 <Input
                   id="cap-title"
                   required
@@ -811,31 +1063,27 @@ export function CreateCapsulePage() {
                   maxLength={120}
                   value={draft.title}
                   onChange={(e) => updateDraft({ title: e.target.value })}
-                  placeholder="e.g. Tea Stall Before the Monsoon"
+                  placeholder="e.g. Rain under the bookshop awning"
                 />
-              </div>
+              </label>
 
-              <div className="space-y-1.5">
-                <label htmlFor="cap-cat" className="text-xs font-mono-tech text-[#B5B8AF]">
-                  Category
-                </label>
+              <label className="space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--ink-secondary)]">Category</span>
                 <select
                   id="cap-cat"
                   value={draft.category}
                   onChange={(e) => updateDraft({ category: e.target.value as typeof draft.category })}
-                  className="h-10 w-full rounded-md border border-[#2D322E] bg-[#0A0B0A] px-3 text-sm text-[#EDEAE0]"
+                  className="h-11 w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-surface-solid)] px-3.5 text-sm text-[var(--ink-primary)]"
                 >
                   {CAPSULE_CATEGORIES.map((c) => (
                     <option key={c.id} value={c.id}>{c.label}</option>
                   ))}
                 </select>
-              </div>
+              </label>
             </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="cap-desc" className="text-xs font-mono-tech text-[#B5B8AF]">
-                Short Story / Context (5–600 characters)
-              </label>
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-[var(--ink-secondary)]">Short story or note</span>
               <Textarea
                 id="cap-desc"
                 required
@@ -843,89 +1091,76 @@ export function CreateCapsulePage() {
                 maxLength={600}
                 value={draft.description}
                 onChange={(e) => updateDraft({ description: e.target.value })}
-                placeholder="Describe what waits here without revealing private personal details..."
+                placeholder="Tell listeners what makes this moment special..."
               />
-            </div>
+            </label>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label htmlFor="cap-hint" className="text-xs font-mono-tech text-[#B5B8AF]">
-                  Optional Street Clue (Moderated)
-                </label>
+              <label className="space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--ink-secondary)]">Hint (optional)</span>
                 <Input
                   id="cap-hint"
                   maxLength={180}
                   value={draft.hintText}
                   onChange={(e) => updateDraft({ hintText: e.target.value })}
-                  placeholder="e.g. Near the green postbox"
+                  placeholder="e.g. Beside the green bench"
                 />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="cap-seal" className="text-xs font-mono-tech text-[#B5B8AF]">
-                  Optional Seal Note for Discoverer
-                </label>
+              </label>
+              <label className="space-y-1.5">
+                <span className="text-xs font-semibold text-[var(--ink-secondary)]">Seal note (optional)</span>
                 <Input
                   id="cap-seal"
                   maxLength={300}
                   value={draft.creatorSealNote}
                   onChange={(e) => updateDraft({ creatorSealNote: e.target.value })}
-                  placeholder="Visible while countdown runs"
+                  placeholder="Shown while countdown runs"
                 />
-              </div>
+              </label>
             </div>
 
-            {/* Synthetic Audio Disclosure (India IT Amendment Rules 2026) */}
-            <div className="rounded border border-[#262A27] bg-[#0A0B0A] p-4 space-y-2">
-              <label className="flex items-start gap-2.5 text-xs text-[#EDEAE0] cursor-pointer">
+            {/* Synthetic disclosure & safety confirmations */}
+            <div className="rounded-2xl bg-[var(--bg-subtle)] p-4 space-y-2.5 text-xs">
+              <label className="flex items-start gap-2.5 cursor-pointer text-[var(--ink-primary)]">
                 <input
                   type="checkbox"
                   checked={draft.isSyntheticAudio}
                   onChange={(e) => updateDraft({ isSyntheticAudio: e.target.checked })}
-                  className="mt-0.5 accent-[#E5A93B]"
+                  className="mt-0.5 accent-[var(--accent-coral)]"
                 />
-                <span>
-                  This recording contains AI-generated or synthetically altered speech/sound
-                  (Mandatory disclosure under India IT Rules 2026 SGI obligations).
-                </span>
+                <span>Contains AI-generated or synthetically altered voice/audio (IT Rules 2026 disclosure).</span>
               </label>
               {draft.isSyntheticAudio && (
                 <Input
                   value={draft.syntheticDisclosure}
                   onChange={(e) => updateDraft({ syntheticDisclosure: e.target.value })}
-                  placeholder="Describe synthetic voice/audio tool used (no unauthorized impersonation)"
+                  placeholder="Describe tool used (no unauthorized impersonation)"
                   required
                 />
               )}
-            </div>
 
-            {/* Mandatory Legal & Safety Attestations */}
-            <div className="space-y-2 pt-2">
-              <label className="flex items-start gap-2.5 text-xs text-[#B5B8AF] cursor-pointer">
+              <label className="flex items-start gap-2.5 cursor-pointer text-[var(--ink-secondary)]">
                 <input
                   type="checkbox"
                   checked={draft.rightsConsentConfirmed}
                   onChange={(e) => updateDraft({ rightsConsentConfirmed: e.target.checked })}
-                  className="mt-0.5 accent-[#7FA650]"
+                  className="mt-0.5 accent-[var(--accent-emerald)]"
                   required
                 />
                 <span>
-                  <strong className="text-[#EDEAE0]">Audio Rights &amp; Consent:</strong> I own this
-                  recording or hold explicit consent from all audible speakers. It contains zero
-                  doxxing, threats, harassment, or unauthorised voice cloning.
+                  <strong className="text-[var(--ink-primary)]">Audio consent:</strong> I own this voice or have permission from everyone heard.
                 </span>
               </label>
 
-              <label className="flex items-start gap-2.5 text-xs text-[#B5B8AF] cursor-pointer">
+              <label className="flex items-start gap-2.5 cursor-pointer text-[var(--ink-secondary)]">
                 <input
                   type="checkbox"
                   checked={draft.publicLocationConfirmed}
                   onChange={(e) => updateDraft({ publicLocationConfirmed: e.target.checked })}
-                  className="mt-0.5 accent-[#7FA650]"
+                  className="mt-0.5 accent-[var(--accent-emerald)]"
                   required
                 />
                 <span>
-                  <strong className="text-[#EDEAE0]">Safe Public Place:</strong> This capsule is
-                  placed at a safe, lawful public pedestrian location, never inside private property.
+                  <strong className="text-[var(--ink-primary)]">Safe public place:</strong> Located at a lawful pedestrian spot, not private property.
                 </span>
               </label>
             </div>
@@ -933,7 +1168,7 @@ export function CreateCapsulePage() {
         </Card>
 
         {error && (
-          <div role="alert" className="rounded border border-[#B3392B]/60 bg-[#B3392B]/15 p-3 text-xs text-[#F28C82]">
+          <div role="alert" className="rounded-2xl border border-red-500/35 bg-red-500/10 p-3.5 text-xs font-medium text-red-600">
             {error}
           </div>
         )}
@@ -943,27 +1178,27 @@ export function CreateCapsulePage() {
             <Button
               type="button"
               size="sm"
-              variant={submitMode === "pending" ? "amber" : "outline"}
+              variant={submitMode === "pending" ? "default" : "outline"}
               onClick={() => setSubmitMode("pending")}
             >
-              Submit for Moderation
+              Publish (Moderated)
             </Button>
             <Button
               type="button"
               size="sm"
-              variant={submitMode === "draft" ? "amber" : "outline"}
+              variant={submitMode === "draft" ? "default" : "outline"}
               onClick={() => setSubmitMode("draft")}
             >
-              Save Private Draft
+              Private Draft
             </Button>
           </div>
 
           <Button type="submit" size="lg" disabled={submitting}>
             <ShieldCheck className="h-4 w-4" />
             {submitting
-              ? "Encrypting & Uploading..."
+              ? "Uploading..."
               : submitMode === "pending"
-                ? "Submit Capsule for Review"
+                ? "Submit Voice Drop"
                 : "Save Private Draft"}
           </Button>
         </div>

@@ -6,7 +6,13 @@ export type UnlockType =
   | "three_year"
   | "custom_date";
 
-export type WeatherCondition = "rain" | "fog";
+export type WeatherCondition =
+  | "rain"
+  | "drizzle"
+  | "fog"
+  | "thunderstorm"
+  | "clouds"
+  | "clear";
 
 export interface UnlockRuleRecord {
   unlockType: UnlockType;
@@ -24,6 +30,8 @@ export interface WeatherStatus {
   providerName: string;
   observedAtUtc?: string | null;
   stationId?: string | null;
+  condition?: WeatherCondition | null;
+  temperatureC?: number | null;
   isRaining: boolean;
   isFoggy: boolean;
   summary: string;
@@ -60,6 +68,13 @@ export function computeAnniversaryUnlockUtc(
   leapFallbackApplied: boolean;
   localWallClockSummary: string;
 };
+export function computeDurationUnlockUtc(
+  createdIso: string,
+  duration: { years?: number; months?: number; days?: number; hours?: number; minutes?: number },
+  timeZone?: string
+):
+  | { ok: true; unlockAtUtc: string; unlockTimezone: string; localWallClockSummary: string }
+  | { ok: false; error: string };
 export function validateCustomUnlockInput(
   input: { isoUtc?: string; wallClock?: string; timeZone?: string },
   nowUtc?: Date

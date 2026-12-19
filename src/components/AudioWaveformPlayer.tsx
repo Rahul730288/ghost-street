@@ -160,7 +160,7 @@ export function AudioWaveformPlayer({
         navigator.canShare({ files: [file] })
       ) {
         await navigator.share({
-          title: `Vanrah — The Wrong Coach — ${title}`,
+          title: `Sooril — ${title}`,
           text: `${frequencyMhz.toFixed(1)} MHz · ${distanceLabel}`,
           files: [file],
         });
@@ -184,79 +184,64 @@ export function AudioWaveformPlayer({
   const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
-    <div className="rounded-2xl border border-white/12 bg-[#04050a]/88 backdrop-blur-2xl p-5 space-y-4 shadow-[0_14px_45px_rgba(0,0,0,0.75),0_0_24px_rgba(0,240,255,0.08)]">
+    <div className="rounded-3xl sooril-glass p-5 space-y-4">
       <audio ref={audioRef} src={srcUrl} preload="metadata" />
 
-      {/* Field Tape Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+      {/* Header Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-soft)] pb-3">
         <div className="space-y-0.5 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono-tech uppercase tracking-widest">
-            <span className="text-[#00f0ff]">FIELD TAPE // {frequencyMhz.toFixed(1)} MHz</span>
-            <span className="text-[#8b9bb4]">·</span>
-            <span className="text-[#ff3366]">{lockTag}</span>
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span className="text-[var(--accent-coral)]">Voice Memo</span>
+            <span className="text-[var(--ink-muted)]">·</span>
+            <span className="text-[var(--accent-cobalt)]">{lockTag}</span>
           </div>
-          <h4 className="font-display text-lg font-bold uppercase tracking-tight text-[#f4f7fb] truncate">
+          <h4 className="font-display text-lg font-bold tracking-tight text-[var(--ink-primary)] truncate">
             {title}
           </h4>
         </div>
 
-        <div className="text-right text-[10px] font-mono-tech text-[#8b9bb4] shrink-0">
+        <div className="text-right text-[11px] text-[var(--ink-secondary)] shrink-0">
           <div>{distanceLabel}</div>
           {timestampLabel && <div>{timestampLabel}</div>}
         </div>
       </div>
 
       {isSyntheticAudio && syntheticDisclosure && (
-        <p className="rounded-lg border border-[#ffb347]/40 bg-[#ffb347]/10 px-3 py-2 text-xs text-[#ffb347]">
-          SGI Notice (IT Rules 2026): {syntheticDisclosure}
+        <p className="rounded-xl border border-[var(--accent-amber)]/40 bg-[var(--accent-amber)]/10 px-3 py-2 text-xs text-[var(--accent-amber)]">
+          AI Audio Disclosure (IT Rules 2026): {syntheticDisclosure}
         </p>
       )}
 
-      {/* Cassette Dual Mini-Reels + Live Waveform Strip */}
-      <div className="rounded-xl border border-white/10 bg-[#080c16]/95 p-3.5 space-y-3">
+      {/* Waveform Visualizer */}
+      <div className="rounded-2xl bg-[var(--bg-subtle)] p-4 space-y-3">
         <div className="flex items-center justify-between gap-3">
-          {/* Left Tape Reel */}
-          <svg
-            viewBox="0 0 40 40"
-            className={`h-9 w-9 shrink-0 ${playing ? "tape-reel-spinning" : ""}`}
-            aria-hidden="true"
+          <button
+            type="button"
+            onClick={togglePlay}
+            aria-label={playing ? "Pause voice" : "Play voice"}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--accent-coral)] text-white shadow-md hover:scale-105 transition-transform cursor-pointer"
           >
-            <circle cx="20" cy="20" r="17" fill="none" stroke="rgba(244,247,251,0.22)" strokeWidth="1.5" />
-            <circle cx="20" cy="20" r="6" fill="none" stroke="#00f0ff" strokeWidth="1.5" />
-            <path d="M20 5 V12 M20 28 V35 M5 20 H12 M28 20 H35" stroke="#f4f7fb" strokeWidth="1.5" />
-          </svg>
+            {playing ? <Pause className="h-4.5 w-4.5" /> : <Play className="h-4.5 w-4.5 ml-0.5" />}
+          </button>
 
-          {/* Animated Frequency Bars */}
-          <div className="flex flex-1 h-12 items-end gap-0.5 px-2" aria-hidden="true">
+          <div className="flex flex-1 h-12 items-end gap-0.5 px-1" aria-hidden="true">
             {bars.map((height, idx) => {
               const barPct = (idx / bars.length) * 100;
               const active = barPct <= progress;
               return (
                 <div
                   key={idx}
-                  className="flex-1 rounded-xs transition-all duration-100"
+                  className="flex-1 rounded-full transition-all duration-100"
                   style={{
                     height: `${height}%`,
-                    backgroundColor: active ? "#00f0ff" : "rgba(139, 155, 180, 0.32)",
+                    backgroundColor: active ? "var(--accent-coral)" : "rgba(132, 131, 142, 0.30)",
                   }}
                 />
               );
             })}
           </div>
-
-          {/* Right Tape Reel */}
-          <svg
-            viewBox="0 0 40 40"
-            className={`h-9 w-9 shrink-0 ${playing ? "tape-reel-spinning" : ""}`}
-            aria-hidden="true"
-          >
-            <circle cx="20" cy="20" r="17" fill="none" stroke="rgba(244,247,251,0.22)" strokeWidth="1.5" />
-            <circle cx="20" cy="20" r="6" fill="none" stroke="#ff3366" strokeWidth="1.5" />
-            <path d="M20 5 V12 M20 28 V35 M5 20 H12 M28 20 H35" stroke="#f4f7fb" strokeWidth="1.5" />
-          </svg>
         </div>
 
-        {/* Scrubber */}
         <div className="space-y-1">
           <input
             type="range"
@@ -270,21 +255,21 @@ export function AudioWaveformPlayer({
               setCurrentTime(next);
               if (audioRef.current) audioRef.current.currentTime = next;
             }}
-            className="w-full accent-[#00f0ff] cursor-pointer"
+            className="w-full accent-[var(--accent-coral)] cursor-pointer"
           />
-          <div className="flex justify-between text-[11px] font-mono-tech text-[#8b9bb4]">
+          <div className="flex justify-between text-[11px] font-medium text-[var(--ink-secondary)] tabular-nums">
             <span>{formatDurationSeconds(currentTime)}</span>
             <span>{formatDurationSeconds(duration)}</span>
           </div>
         </div>
       </div>
 
-      {/* Tactile Transport & Story Share Controls */}
+      {/* Transport & Share */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
           <Button type="button" onClick={togglePlay}>
             {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-            {playing ? "PAUSE TAPE" : "PLAY TAPE"}
+            {playing ? "Pause" : "Play Voice"}
           </Button>
           <Button
             type="button"
@@ -299,15 +284,15 @@ export function AudioWaveformPlayer({
 
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={handleShareStoryCard} disabled={shareBusy}>
-            {shareStatus ? <Check className="h-3.5 w-3.5 text-[#00f0ff]" /> : <Share2 className="h-3.5 w-3.5 text-[#00f0ff]" />}
-            {shareBusy ? "RENDERING 9:16..." : "Share Card"}
+            {shareStatus ? <Check className="h-3.5 w-3.5 text-[var(--accent-emerald)]" /> : <Share2 className="h-3.5 w-3.5 text-[var(--accent-coral)]" />}
+            {shareBusy ? "Saving..." : "Share Card"}
           </Button>
 
           {allowDownload && (
             <a
               href={srcUrl}
-              download={`${title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "ghost-street-echo"}.audio`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs font-mono-tech text-[#f4f7fb] hover:border-[#00f0ff]"
+              download={`${title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "sooril-voice"}.audio`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]"
             >
               <Download className="h-3.5 w-3.5" />
               Backup
@@ -316,7 +301,7 @@ export function AudioWaveformPlayer({
         </div>
       </div>
 
-      {shareStatus && <p className="text-[11px] font-mono-tech text-[#00f0ff]">{shareStatus}</p>}
+      {shareStatus && <p className="text-xs font-medium text-[var(--accent-emerald)]">{shareStatus}</p>}
     </div>
   );
 }

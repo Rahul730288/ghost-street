@@ -20,13 +20,25 @@ export interface CapsuleDraftState {
   startTime: string;
   endTime: string;
   weatherCondition: WeatherCondition;
+  imprintLiveWeather: boolean;
+  detectedWeatherSummary: string | null;
   customUnlockWallClock: string;
+  timerYears: number;
+  timerMonths: number;
+  timerDays: number;
+  timerHours: number;
+  timerMinutes: number;
   requireRevisitAfterUnlock: boolean;
   isSyntheticAudio: boolean;
   syntheticDisclosure: string;
   rightsConsentConfirmed: boolean;
   publicLocationConfirmed: boolean;
 }
+
+const detectedTz =
+  typeof Intl !== "undefined"
+    ? Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata"
+    : "Asia/Kolkata";
 
 const defaultDraft: CapsuleDraftState = {
   title: "",
@@ -39,14 +51,21 @@ const defaultDraft: CapsuleDraftState = {
   audioSource: null,
   latitude: 12.9716,
   longitude: 77.6412,
-  timezone: "Asia/Kolkata",
+  timezone: detectedTz,
   locationLabelCoarse: "Indiranagar 12th Main Sidewalk",
   launchZoneId: "zone-indiranagar",
   unlockType: "always",
-  startTime: "01:00",
-  endTime: "03:00",
-  weatherCondition: "rain",
+  startTime: "18:00",
+  endTime: "21:00",
+  weatherCondition: "clear",
+  imprintLiveWeather: true,
+  detectedWeatherSummary: null,
   customUnlockWallClock: "",
+  timerYears: 0,
+  timerMonths: 0,
+  timerDays: 1,
+  timerHours: 0,
+  timerMinutes: 0,
   requireRevisitAfterUnlock: false,
   isSyntheticAudio: false,
   syntheticDisclosure: "",

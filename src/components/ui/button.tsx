@@ -4,25 +4,26 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-xs sm:text-sm font-mono-tech uppercase tracking-wider transition-all disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-[#00f0ff] focus-visible:outline-offset-2",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[var(--accent-coral)] focus-visible:outline-offset-2",
   {
     variants: {
       variant: {
         default:
-          "border border-[#00f0ff]/60 bg-[#00f0ff]/14 text-[#00f0ff] hover:bg-[#00f0ff]/24 shadow-[0_0_20px_rgba(0,240,255,0.20)]",
+          "bg-[var(--accent-coral)] text-white hover:bg-[var(--accent-coral-hover)] shadow-[0_8px_22px_-6px_rgba(240,80,46,0.48)]",
         amber:
-          "border border-[#ff3366]/60 bg-[#ff3366]/14 text-[#ff668c] hover:bg-[#ff3366]/24",
+          "bg-[var(--accent-amber)]/15 text-[var(--accent-amber)] border border-[var(--accent-amber)]/35 hover:bg-[var(--accent-amber)]/24",
         acid:
-          "border border-[#00f0ff] bg-[#00f0ff] text-[#04050a] hover:bg-[#6ef6ff] font-semibold shadow-[0_0_24px_rgba(0,240,255,0.35)]",
+          "bg-[var(--accent-emerald)] text-white hover:brightness-105 shadow-[0_8px_22px_-6px_rgba(20,158,99,0.42)]",
         outline:
-          "border border-white/15 bg-[#070a12]/75 text-[#f4f7fb] hover:border-[#00f0ff]/60 hover:text-[#00f0ff] backdrop-blur-md",
-        ghost: "text-[#f4f7fb] hover:bg-white/5 hover:text-[#00f0ff]",
-        destructive: "border border-[#ff3366]/55 bg-[#ff3366]/15 text-[#ff8aa6] hover:bg-[#ff3366]/25",
+          "border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)] backdrop-blur-md",
+        ghost: "text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]",
+        destructive:
+          "border border-red-500/35 bg-red-500/12 text-red-600 dark:text-red-400 hover:bg-red-500/20",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-8 px-3 text-[11px]",
-        lg: "h-12 px-6 text-sm tracking-widest",
+        default: "h-10 px-5 py-2",
+        sm: "h-8.5 px-3.5 text-xs",
+        lg: "h-12 px-6 text-base",
         icon: "h-9 w-9",
       },
     },

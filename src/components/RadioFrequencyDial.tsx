@@ -51,31 +51,29 @@ export function RadioFrequencyDial() {
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#070a12]/80 backdrop-blur-2xl p-4 space-y-2.5 shadow-[0_10px_36px_rgba(0,0,0,0.6)]">
-      <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tech">
-        <span className="inline-flex items-center gap-1.5 text-[#00f0ff]">
+    <div className="rounded-3xl sooril-glass p-4 sm:p-5 space-y-2.5">
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+        <span className="inline-flex items-center gap-1.5 text-[var(--accent-coral)]">
           <Radio className="h-3.5 w-3.5" />
           FM BAND TUNER
         </span>
-        <span className="text-[#f4f7fb] font-semibold">
-          {tunedFreqMhz.toFixed(1)} <span className="text-[#8b9bb4]">MHz</span>
+        <span className="text-[var(--ink-primary)] font-bold tabular-nums">
+          {tunedFreqMhz.toFixed(1)} <span className="text-[var(--ink-secondary)] font-normal">MHz</span>
         </span>
       </div>
 
       {/* Signal Notch Track */}
       <div className="relative pt-1 pb-2">
-        <div className="relative h-6 rounded-lg border border-white/10 bg-[#04050a]/90 overflow-hidden">
-          {/* Tick marks */}
+        <div className="relative h-7 rounded-xl border border-[var(--border-soft)] bg-[var(--bg-subtle)] overflow-hidden">
           <div className="absolute inset-0 flex justify-between px-2 items-end pb-1 pointer-events-none">
             {Array.from({ length: 21 }, (_, idx) => (
               <span
                 key={idx}
-                className={`w-px ${idx % 5 === 0 ? "h-3 bg-white/35" : "h-1.5 bg-white/15"}`}
+                className={`w-px ${idx % 5 === 0 ? "h-3 bg-[var(--ink-muted)]" : "h-1.5 bg-[var(--border-strong)]"}`}
               />
             ))}
           </div>
 
-          {/* Echo Target Pips along 88.0 - 108.0 MHz */}
           {signals.map((sig) => {
             const pct = ((sig.frequencyMhz - 88.0) / 20.0) * 100;
             const isClose = Math.abs(sig.frequencyMhz - tunedFreqMhz) <= 0.45;
@@ -86,17 +84,16 @@ export function RadioFrequencyDial() {
                 title={`${sig.title} (${sig.frequencyMhz.toFixed(1)} MHz)`}
                 onClick={() => handleChange(sig.frequencyMhz)}
                 style={{ left: `${pct}%` }}
-                className={`absolute top-1 -translate-x-1/2 h-2 w-2 rounded-full transition-transform cursor-pointer ${
-                  isClose ? "bg-[#00f0ff] scale-125 shadow-[0_0_8px_#00f0ff]" : "bg-[#ff3366]/85"
+                className={`absolute top-1.5 -translate-x-1/2 h-2.5 w-2.5 rounded-full transition-transform cursor-pointer ${
+                  isClose ? "bg-[var(--accent-emerald)] scale-125" : "bg-[var(--accent-coral)]"
                 }`}
               />
             );
           })}
 
-          {/* Needle Indicator */}
           <div
             style={{ left: `${((tunedFreqMhz - 88.0) / 20.0) * 100}%` }}
-            className="pointer-events-none absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-[#00f0ff] shadow-[0_0_10px_#00f0ff]"
+            className="pointer-events-none absolute top-0 bottom-0 w-0.5 -translate-x-1/2 bg-[var(--accent-coral)]"
           />
         </div>
 
@@ -111,18 +108,18 @@ export function RadioFrequencyDial() {
           onMouseUp={handleRelease}
           onTouchEnd={handleRelease}
           onBlur={handleRelease}
-          className="mt-2 w-full accent-[#00f0ff] cursor-ew-resize"
+          className="mt-2.5 w-full accent-[var(--accent-coral)] cursor-ew-resize"
         />
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-[10px] font-mono-tech min-w-0">
-        <span className="text-[#8b9bb4] shrink-0">88.0 MHz</span>
-        <span className={`truncate min-w-0 text-center ${locked ? "text-[#00f0ff]" : "text-[#ff668c]"}`}>
+      <div className="flex items-center justify-between gap-2 text-[11px] font-medium min-w-0">
+        <span className="text-[var(--ink-secondary)] shrink-0">88.0</span>
+        <span className={`truncate min-w-0 text-center ${locked ? "text-[var(--accent-emerald)] font-semibold" : "text-[var(--ink-secondary)]"}`}>
           {locked && nearestMatch.signal
-            ? `LOCKED: ${nearestMatch.signal.title}`
-            : `CARRIER ${Math.round(signalLock01 * 100)}%`}
+            ? `Tuned to: ${nearestMatch.signal.title}`
+            : `Signal ${Math.round(signalLock01 * 100)}%`}
         </span>
-        <span className="text-[#8b9bb4] shrink-0">108.0 MHz</span>
+        <span className="text-[var(--ink-secondary)] shrink-0">108.0</span>
       </div>
     </div>
   );

@@ -50,6 +50,39 @@ Deno.serve(async (req) => {
   const now = new Date();
   let unlockAtUtc: string | null = null;
   const tz = body.timezone || "Asia/Kolkata";
+  let resolvedWeatherCond: string | null = null;
+  if (body.unlockType === "weather") {
+    const ALLOWED_WX = ["rain", "drizzle", "fog", "thunderstorm", "clouds", "clear"];
+    if (body.weatherCondition && ALLOWED_WX.includes(String(body.weatherCondition).toLowerCase())) {
+      resolvedWeatherCond = String(body.weatherCondition).toLowerCase();
+    } else {
+      // Automatically capture real live weather at the capsule's coordinates
+      const lat = Number(body.latitude);
+      const lon = Number(body.longitude);
+      const ua = Deno.env.get("WEATHER_USER_AGENT") ?? "Sooril/1.0 (https://ghost-street.pages.dev)";
+      try {
+        const resWx = await fetch(
+          `https://aviationweather.gov/api/data/metar?bbox=${(lat - 0.65).toFixed(4)},${(lon - 0.65).toFixed(4)},${(lat + 0.65).toFixed(4)},${(lon + 0.65).toFixed(4)}&format=json`,
+          { headers: { "User-Agent": ua } }
+        );
+        if (resWx.ok) {
+          const list = await resWx.json();
+          const wx = `${list?.[0]?.wxString ?? ""} ${list?.[0]?.rawOb ?? ""}`.toUpperCase();
+          if (/(^|\s)[+-]?(TS)(\w*)(\s|$)/.test(wx)) resolvedWeatherCond = "thunderstorm";
+          else if (/(^|\s)[+-]?(SH|FZ)?(RA|GR|GS)(\s|$)/.test(wx)) resolvedWeatherCond = "rain";
+          else if (/(^|\s)[+-]?(FZ)?(DZ)(\s|$)/.test(wx)) resolvedWeatherCond = "drizzle";
+          else if (/(^|\s)[+-]?(MI|BC|PR|FZ)?(FG|BR|HZ)(\s|$)/.test(wx)) resolvedWeatherCond = "fog";
+          else if (/(^|\s)(BKN|OVC)\d{3}(\s|$)/.test(wx)) resolvedWeatherCond = "clouds";
+          else resolvedWeatherCond = "clear";
+        }
+      } catch {
+        // leave null
+      }
+    }
+    if (!resolvedWeatherCond) {
+      return jsonResponse({ error: "Could not imprint live regional weather right now." }, 503);
+    }
+  }
   if (body.unlockType === "one_year" || body.unlockType === "three_year") {
     const years = body.unlockType === "one_year" ? 1 : 3;
     const d = new Date(now);
@@ -100,7 +133,7 @@ Deno.serve(async (req) => {
     start_time: body.startTime || "01:00",
     end_time: body.endTime || "03:00",
     timezone: tz,
-    weather_condition: body.unlockType === "weather" ? body.weatherCondition : null,
+    weather_condition: body.unlockType === "weather" ? resolvedWeatherCond : null,
     unlock_at_utc: unlockAtUtc,
     unlock_timezone: tz,
   });

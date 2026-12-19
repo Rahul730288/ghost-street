@@ -1,5 +1,55 @@
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 
+function classifyMetar(wxRaw: string) {
+  const tokens = wxRaw.toUpperCase();
+  const isThunderstorm = /(^|\s)[+-]?(TS)(\w*)(\s|$)/.test(tokens);
+  const isDrizzling = /(^|\s)[+-]?(FZ)?(DZ)(\s|$)/.test(tokens);
+  const isRaining = /(^|\s)[+-]?(SH|TS|FZ)?(RA|DZ|GR|GS)(\s|$)/.test(tokens);
+  const isFoggy = /(^|\s)[+-]?(MI|BC|PR|DR|BL|FZ)?(FG|BR|HZ)(\s|$)/.test(tokens);
+  const isCloudy = /(^|\s)(BKN|OVC)\d{3}(\s|$)/.test(tokens);
+  const severeWeatherWarning = /(^|\s)[+-]?(TS|SQ|FC|DS|SS|GR)(\w*)(\s|$)/.test(tokens);
+
+  let condition = "clear";
+  if (isThunderstorm) condition = "thunderstorm";
+  else if (/(^|\s)[+-]?(SH|FZ)?(RA|GR|GS)(\s|$)/.test(tokens)) condition = "rain";
+  else if (isDrizzling) condition = "drizzle";
+  else if (isFoggy) condition = "fog";
+  else if (isCloudy) condition = "clouds";
+
+  return { isRaining, isFoggy, severeWeatherWarning, condition };
+}
+
+function classifyMetNo(sym: string) {
+  const code = sym.toLowerCase();
+  const isThunderstorm = code.includes("thunder");
+  const isDrizzling = code.includes("drizzle");
+  const isRaining = code.includes("rain") || code.includes("sleet") || isDrizzling;
+  const isFoggy = code.includes("fog");
+  const isCloudy = code.includes("cloud") || code.includes("overcast");
+  const severeWeatherWarning = isThunderstorm || code.includes("heavyrain");
+
+  let condition = "clear";
+  if (isThunderstorm) condition = "thunderstorm";
+  else if (code.includes("rain") || code.includes("sleet")) condition = "rain";
+  else if (isDrizzling) condition = "drizzle";
+  else if (isFoggy) condition = "fog";
+  else if (isCloudy) condition = "clouds";
+
+  return { isRaining, isFoggy, severeWeatherWarning, condition };
+}
+
+function condLabel(cond: string) {
+  const map: Record<string, string> = {
+    rain: "Rain",
+    drizzle: "Drizzle",
+    fog: "Fog / Mist",
+    thunderstorm: "Thunderstorm",
+    clouds: "Cloudy",
+    clear: "Clear Sky",
+  };
+  return map[cond] ?? "Clear Sky";
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
@@ -16,7 +66,7 @@ Deno.serve(async (req) => {
       lon = 77.5929;
     }
   }
-  const ua = Deno.env.get("WEATHER_USER_AGENT") ?? "GhostStreet/1.0";
+  const ua = Deno.env.get("WEATHER_USER_AGENT") ?? "Sooril/1.0 (https://ghost-street.pages.dev)";
   const provider = Deno.env.get("WEATHER_PROVIDER") ?? "aviationweather";
 
   if (provider === "disabled") {
@@ -26,6 +76,8 @@ Deno.serve(async (req) => {
         available: false,
         sourceKind: "unavailable",
         providerName: "None",
+        condition: null,
+        temperatureC: null,
         isRaining: false,
         isFoggy: false,
         severeWeatherWarning: false,
@@ -42,11 +94,19 @@ Deno.serve(async (req) => {
     if (metarRes.ok) {
       const list = await metarRes.json();
       if (Array.isArray(list) && list.length > 0) {
-        const best = list[0];
-        const wx = `${best.wxString ?? ""} ${best.rawOb ?? ""}`.toUpperCase();
-        const isRaining = /(^|\s)[+-]?(SH|TS|FZ)?(RA|DZ|GR|GS)(\s|$)/.test(wx);
-        const isFoggy = /(^|\s)[+-]?(MI|BC|PR|FZ)?(FG|BR)(\s|$)/.test(wx);
-        const severeWeatherWarning = /(^|\s)[+-]?(TS|SQ|FC|DS|SS|GR)(\w*)(\s|$)/.test(wx);
+        let best = list[0];
+        let bestDist = Infinity;
+        for (const s of list) {
+          if (typeof s.lat === "number" && typeof s.lon === "number") {
+            const d = Math.hypot(s.lat - lat, s.lon - lon);
+            if (d < bestDist) {
+              bestDist = d;
+              best = s;
+            }
+          }
+        }
+        const parsed = classifyMetar(`${best.wxString ?? ""} ${best.rawOb ?? ""}`);
+        const tempVal = typeof best.temp === "number" && Number.isFinite(best.temp) ? Math.round(best.temp) : null;
         return jsonResponse({
           serverNowUtc: new Date().toISOString(),
           weather: {
@@ -58,12 +118,14 @@ Deno.serve(async (req) => {
                 ? new Date(best.obsTime * 1000).toISOString()
                 : best.reportTime ?? new Date().toISOString(),
             stationId: best.icaoId ?? "LOCAL",
-            isRaining,
-            isFoggy,
-            severeWeatherWarning,
+            condition: parsed.condition,
+            temperatureC: tempVal,
+            isRaining: parsed.isRaining,
+            isFoggy: parsed.isFoggy,
+            severeWeatherWarning: parsed.severeWeatherWarning,
             summary: best.wxString
-              ? `Observed ${best.wxString} at station ${best.icaoId ?? "local"}`
-              : `Clear / no precipitation observed at station ${best.icaoId ?? "local"}`,
+              ? `${condLabel(parsed.condition)} (${best.wxString}) at ${best.icaoId ?? "local"}${tempVal !== null ? ` · ${tempVal}°C` : ""}`
+              : `${condLabel(parsed.condition)} observed at ${best.icaoId ?? "local"}${tempVal !== null ? ` · ${tempVal}°C` : ""}`,
           },
         });
       }
@@ -80,7 +142,10 @@ Deno.serve(async (req) => {
     if (metNoRes.ok) {
       const data = await metNoRes.json();
       const first = data?.properties?.timeseries?.[0];
-      const sym = String(first?.data?.next_1_hours?.summary?.symbol_code ?? "").toLowerCase();
+      const sym = String(first?.data?.next_1_hours?.summary?.symbol_code ?? "");
+      const parsed = classifyMetNo(sym || "clearsky");
+      const rawTemp = first?.data?.instant?.details?.air_temperature;
+      const tempVal = typeof rawTemp === "number" && Number.isFinite(rawTemp) ? Math.round(rawTemp) : null;
       return jsonResponse({
         serverNowUtc: new Date().toISOString(),
         weather: {
@@ -89,10 +154,12 @@ Deno.serve(async (req) => {
           providerName: "MET Norway Locationforecast 2.0 (CC BY 4.0 — Forecast)",
           observedAtUtc: first?.time ?? new Date().toISOString(),
           stationId: null,
-          isRaining: sym.includes("rain") || sym.includes("drizzle"),
-          isFoggy: sym.includes("fog"),
-          severeWeatherWarning: sym.includes("thunder"),
-          summary: sym ? `1-hour forecast indicates: ${sym.replace(/_/g, " ")}` : "1-hour forecast clear",
+          condition: parsed.condition,
+          temperatureC: tempVal,
+          isRaining: parsed.isRaining,
+          isFoggy: parsed.isFoggy,
+          severeWeatherWarning: parsed.severeWeatherWarning,
+          summary: `${condLabel(parsed.condition)} forecast${tempVal !== null ? ` · ${tempVal}°C` : ""}`,
         },
       });
     }
@@ -106,6 +173,8 @@ Deno.serve(async (req) => {
       available: false,
       sourceKind: "unavailable",
       providerName: "None",
+      condition: null,
+      temperatureC: null,
       isRaining: false,
       isFoggy: false,
       severeWeatherWarning: false,

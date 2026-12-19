@@ -76,22 +76,22 @@ export function LoginPage() {
     <div className="mx-auto max-w-md px-4 py-14 space-y-6">
       <Card>
         <CardHeader>
-          <Badge variant="muted" className="w-fit mb-2">Archive Access</Badge>
-          <CardTitle className="text-3xl">Log in to Vanrah</CardTitle>
+          <Badge variant="muted" className="w-fit mb-2">Your Account</Badge>
+          <CardTitle className="text-3xl">Sign in to Sooril</CardTitle>
           <CardDescription>
-            Sign in to save discoveries, submit moderated voice capsules, and download backups.
+            Save discoveries, drop voices with custom timers &amp; live weather seals, and download backups.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {error && (
-            <div role="alert" className="rounded border border-[#B3392B]/60 bg-[#B3392B]/15 p-3 text-xs text-[#F28C82]">
+            <div role="alert" className="rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-600">
               {error}
             </div>
           )}
 
           <form onSubmit={showAdminBootstrap ? handleAdminBootstrap : handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="login-email" className="text-xs font-mono-tech text-[#B5B8AF]">
+              <label htmlFor="login-email" className="text-xs font-semibold text-[var(--ink-secondary)]">
                 Email Address
               </label>
               <Input
@@ -105,7 +105,7 @@ export function LoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="login-password" className="text-xs font-mono-tech text-[#B5B8AF]">
+              <label htmlFor="login-password" className="text-xs font-semibold text-[var(--ink-secondary)]">
                 Password
               </label>
               <Input
@@ -182,9 +182,9 @@ export function LoginPage() {
             </div>
           )}
 
-          <p className="text-center text-xs text-[#8E9289] pt-2">
-            New to Vanrah — The Wrong Coach?{" "}
-            <Link to="/register" className="text-[#E5A93B] hover:underline">
+          <p className="text-center text-xs text-[var(--ink-secondary)] pt-2">
+            New to Sooril?{" "}
+            <Link to="/register" className="font-semibold text-[var(--accent-coral)] hover:underline">
               Create an account
             </Link>
           </p>
@@ -237,21 +237,20 @@ export function RegisterPage() {
     <div className="mx-auto max-w-md px-4 py-14">
       <Card>
         <CardHeader>
-          <Badge variant="rust" className="w-fit mb-2">Adults 18+ · India DPDP Ready</Badge>
-          <CardTitle className="text-3xl">Join Vanrah — The Wrong Coach</CardTitle>
+          <Badge variant="rust" className="w-fit mb-2">18+ · Privacy First</Badge>
+          <CardTitle className="text-3xl">Join Sooril</CardTitle>
           <CardDescription>
-            We collect only the minimum needed for your capsules and discoveries—we never sell
-            your location history.
+            We collect only the minimum needed for your voices and discoveries — we never sell your location.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {error && (
-            <div role="alert" className="mb-4 rounded border border-[#B3392B]/60 bg-[#B3392B]/15 p-3 text-xs text-[#F28C82]">
+            <div role="alert" className="mb-4 rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-600">
               {error}
             </div>
           )}
           {notice && (
-            <div role="status" className="mb-4 rounded border border-[#7FA650]/60 bg-[#7FA650]/15 p-3 text-xs text-[#9CC76A]">
+            <div role="status" className="mb-4 rounded-xl border border-[var(--accent-emerald)]/35 bg-[var(--accent-emerald)]/10 p-3 text-xs text-[var(--accent-emerald)]">
               {notice}
             </div>
           )}
@@ -331,8 +330,8 @@ export function RegisterPage() {
               </span>
             </label>
 
-            <div className="flex items-start gap-2 rounded border border-[#262A27] bg-[#0A0B0A] p-3 text-[11px] text-[#8E9289]">
-              <ShieldAlert className="h-4 w-4 text-[#E5A93B] shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 rounded-xl bg-[var(--bg-subtle)] p-3 text-[11px] text-[var(--ink-secondary)]">
+              <ShieldAlert className="h-4 w-4 text-[var(--accent-coral)] shrink-0 mt-0.5" />
               <span>
                 Public registration grants standard explorer/creator access only. Moderator and
                 administrator accounts cannot be created through signup.
@@ -345,9 +344,9 @@ export function RegisterPage() {
             </Button>
           </form>
 
-          <p className="mt-4 text-center text-xs text-[#8E9289]">
+          <p className="mt-4 text-center text-xs text-[var(--ink-secondary)]">
             Already registered?{" "}
-            <Link to="/login" className="text-[#E5A93B] hover:underline">
+            <Link to="/login" className="font-semibold text-[var(--accent-coral)] hover:underline">
               Sign in
             </Link>
           </p>

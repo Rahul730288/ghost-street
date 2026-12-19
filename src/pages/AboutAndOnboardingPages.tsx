@@ -8,12 +8,11 @@ export function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-10">
       <div className="space-y-3">
-        <Badge variant="amber">About Vanrah — The Wrong Coach</Badge>
-        <h1 className="font-editorial text-4xl sm:text-5xl">Digital archaeology for ordinary streets.</h1>
-        <p className="text-base text-[#B5B8AF] leading-relaxed">
-          Vanrah — The Wrong Coach was conceived as an independent, zero-budget web archive where personal
-          memories, fictional folklore, confessions, and future letters attach quietly to real
-          streets without turning neighborhoods into pin-filled tourist maps.
+        <Badge variant="amber">About Sooril</Badge>
+        <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight">Leave a voice. Let the place keep it.</h1>
+        <p className="text-base text-[var(--ink-secondary)] leading-relaxed">
+          Sooril turns ordinary streets, benches, and corners into living audio time capsules — sealed
+          by real local weather, custom daily hours, or your exact countdown from minutes to years.
         </p>
       </div>
 
@@ -40,7 +39,7 @@ export function AboutPage() {
           </CardHeader>
           <CardContent className="text-sm text-[#8E9289] space-y-2 leading-relaxed">
             <p>
-              Rather than launching empty worldwide, Vanrah — The Wrong Coach starts with a curated Indian
+              Rather than launching empty worldwide, Sooril starts with a curated Indian
               pedestrian launch zone alongside a clearly labelled Demo Mode simulation field so
               first-time explorers can immediately test every mechanic.
             </p>
@@ -59,15 +58,15 @@ export function AboutPage() {
             <CardTitle className="text-lg">Honest Free-Tier Storage & Availability Notice</CardTitle>
           </div>
         </CardHeader>
-        <CardContent className="text-sm text-[#8E9289] space-y-2 leading-relaxed">
+        <CardContent className="text-sm text-[var(--ink-secondary)] space-y-2 leading-relaxed">
           <p>
-            Vanrah — The Wrong Coach is engineered to operate at ₹0 using Cloudflare Pages Free and Supabase Free
+            Sooril is built to run at ₹0 using Cloudflare Pages Free and Supabase Free
             (500 MB database, 1 GB file storage). Free-tier projects automatically pause after 7
             days without database traffic and do not carry paid-tier permanence SLAs.
           </p>
-          <p className="text-[#EDEAE0]">
-            For 1-year and 3-year time capsules, always download and keep your own personal audio
-            backup copy from <Link to="/my-capsules" className="text-[#E5A93B] underline">My Created Capsules</Link>.
+          <p className="text-[var(--ink-primary)] font-medium">
+            For long countdown capsules, always download and keep your own personal audio backup copy from{" "}
+            <Link to="/my-capsules" className="text-[var(--accent-coral)] underline">My Voice Drops</Link>.
           </p>
         </CardContent>
       </Card>
@@ -82,7 +81,7 @@ export function OnboardingPage() {
         <Badge variant="acid">First-Time Explorer Briefing</Badge>
         <h1 className="font-editorial text-4xl">How permissions & launch zones work.</h1>
         <p className="text-sm text-[#B5B8AF] leading-relaxed">
-          Vanrah — The Wrong Coach never asks for device permissions silently or tracks you in the background.
+          Sooril never asks for device permissions silently or tracks you in the background.
           Here is every sensor we may request and why.
         </p>
       </div>
@@ -102,7 +101,7 @@ export function OnboardingPage() {
           {
             icon: Camera,
             title: "Camera (QR Scanner)",
-            why: "Only requested when scanning a physical Vanrah — The Wrong Coach plaque on the QR page. Manual token entry is always available.",
+            why: "Only requested when scanning a physical Sooril tag on the Scan page. Manual entry is always available.",
           },
         ].map((item) => {
           const Icon = item.icon;
@@ -143,7 +142,7 @@ export function OnboardingPage() {
         <Link to="/radar">
           <Button size="lg">
             <Radio className="h-4 w-4" />
-            Open Ghost Radar
+            Open Explore Radar
           </Button>
         </Link>
         <Link to="/register">

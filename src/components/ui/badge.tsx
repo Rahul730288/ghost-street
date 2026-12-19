@@ -3,16 +3,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-mono-tech uppercase tracking-wider break-words",
+  "inline-flex max-w-full flex-wrap items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-tight break-words",
   {
     variants: {
       variant: {
-        default: "border-white/15 bg-[#0a0f1c]/80 text-[#f4f7fb]",
-        rust: "border-[#ff3366]/55 bg-[#ff3366]/14 text-[#ff668c]",
-        amber: "border-[#ffb347]/50 bg-[#ffb347]/12 text-[#ffb347]",
-        acid: "border-[#00f0ff]/60 bg-[#00f0ff]/14 text-[#00f0ff]",
-        muted: "border-white/10 bg-white/[0.03] text-[#8b9bb4]",
-        danger: "border-[#ff3366]/65 bg-[#ff3366]/20 text-[#ff8aa6]",
+        default: "bg-[var(--bg-subtle)] text-[var(--ink-primary)] border border-[var(--border-soft)]",
+        rust: "bg-[var(--accent-coral)]/12 text-[var(--accent-coral)] border border-[var(--accent-coral)]/25",
+        amber: "bg-[var(--accent-amber)]/14 text-[var(--accent-amber)] border border-[var(--accent-amber)]/28",
+        acid: "bg-[var(--accent-emerald)]/14 text-[var(--accent-emerald)] border border-[var(--accent-emerald)]/28",
+        muted: "bg-[var(--bg-subtle)] text-[var(--ink-secondary)] border border-[var(--border-soft)]",
+        danger: "bg-red-500/12 text-red-600 border border-red-500/25",
+        cobalt: "bg-[var(--accent-cobalt)]/12 text-[var(--accent-cobalt)] border border-[var(--accent-cobalt)]/25",
       },
     },
     defaultVariants: {

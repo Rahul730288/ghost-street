@@ -43,8 +43,8 @@ const ContactGrievancePage = lazy(() => import("@/pages/LegalAndContactPages").t
 
 function PageLoader() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-16 text-center text-xs font-mono-tech uppercase tracking-widest text-[#8E9289]">
-      Tuning Ghost Street frequency...
+    <div className="mx-auto max-w-4xl px-4 py-16 text-center text-xs font-semibold text-[var(--ink-secondary)]">
+      Loading Sooril...
     </div>
   );
 }

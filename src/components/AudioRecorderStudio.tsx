@@ -127,48 +127,45 @@ export function AudioRecorderStudio({
   }
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-lg border border-[#262A27] bg-[#121413] p-5 space-y-4">
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-subtle)]/75 p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-mono-tech uppercase tracking-wider text-[#8E9289]">
-              Microphone Capture · Max {MAX_AUDIO_DURATION_SECONDS}s · Max 5 MB
+            <p className="text-xs font-semibold text-[var(--ink-primary)]">
+              Microphone · Up to {MAX_AUDIO_DURATION_SECONDS}s (5 MB max)
             </p>
-            <p className="text-xs text-[#8E9289] mt-1">
-              Detected codec:{" "}
-              <span className="font-mono-tech text-[#EDEAE0]">
-                {supportedMime === null ? "Unsupported (use file upload)" : supportedMime || "Browser default"}
-              </span>
+            <p className="text-[11px] text-[var(--ink-secondary)] mt-0.5">
+              Format: {supportedMime === null ? "Upload an audio file instead" : supportedMime || "Browser audio"}
             </p>
           </div>
-          <div className="font-mono-tech text-lg text-[#E5A93B]">
+          <div className="font-display text-xl font-bold text-[var(--accent-coral)] tabular-nums">
             {formatDurationSeconds(recording ? elapsed : existingDuration)} / 01:00
           </div>
         </div>
 
         {/* Recording Level Indicator */}
-        <div className="h-3 w-full overflow-hidden rounded-full bg-[#0A0B0A] border border-[#262A27]">
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg-surface-solid)] border border-[var(--border-soft)]">
           <div
-            className="h-full transition-all duration-150"
+            className="h-full rounded-full transition-all duration-150"
             style={{
               width: `${recording ? meterLevel : existingBlob ? 100 : 0}%`,
-              backgroundColor: recording ? "#C85A32" : "#7FA650",
+              backgroundColor: recording ? "var(--accent-coral)" : "var(--accent-emerald)",
             }}
           />
         </div>
 
         {error && (
-          <div className="flex items-start gap-2 rounded border border-[#B3392B]/50 bg-[#B3392B]/15 p-3 text-sm text-[#F28C82]">
+          <div className="flex items-start gap-2 rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-600">
             <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-2.5">
           {!recording && !existingBlob && (
             <Button type="button" onClick={startRecording} disabled={supportedMime === null}>
               <Mic className="h-4 w-4" />
-              Start Recording
+              Tap to Record
             </Button>
           )}
           {recording && (
@@ -185,7 +182,7 @@ export function AudioRecorderStudio({
               </Button>
               <Button type="button" variant="ghost" onClick={clearRecording}>
                 <Trash2 className="h-4 w-4" />
-                Discard Recording
+                Discard
               </Button>
             </>
           )}
@@ -195,7 +192,7 @@ export function AudioRecorderStudio({
       {previewUrl && existingBlob && (
         <AudioWaveformPlayer
           srcUrl={previewUrl}
-          title="Recorded Preview (Unsaved Draft)"
+          title="Your Recording Preview"
           durationSeconds={existingDuration}
           allowDownload
         />

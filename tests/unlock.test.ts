@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   computeAnniversaryUnlockUtc,
+  computeDurationUnlockUtc,
   evaluateTimeWindow,
   evaluateUnlockRule,
   validateCustomUnlockInput,
@@ -66,5 +67,52 @@ describe("Time-capsule seals, leap years, time windows, and weather rules", () =
     );
     expect(res.unlocked).toBe(false);
     expect(res.reason).toBe("weather_unavailable");
+  });
+
+  it("computes flexible wait duration timers (minutes, hours, days, months, years) and matches live region sky", () => {
+    const startIso = "2026-12-19T06:00:00.000Z";
+    const fiveMin = computeDurationUnlockUtc(startIso, { minutes: 5 }, "Asia/Kolkata");
+    expect(fiveMin.ok).toBe(true);
+    if (fiveMin.ok) {
+      expect(fiveMin.unlockAtUtc).toBe("2026-12-19T06:05:00.000Z");
+    }
+
+    const combo = computeDurationUnlockUtc(startIso, { years: 2, months: 3, days: 4, hours: 2 }, "Asia/Kolkata");
+    expect(combo.ok).toBe(true);
+    expect(computeDurationUnlockUtc(startIso, {}, "Asia/Kolkata").ok).toBe(false);
+
+    // Matches live recorded "clear" or "clouds" weather automatically
+    const clearEval = evaluateUnlockRule(
+      { unlockType: "weather", weatherCondition: "clear" },
+      {
+        weatherStatus: {
+          available: true,
+          sourceKind: "observation",
+          providerName: "NOAA",
+          condition: "clear",
+          isRaining: false,
+          isFoggy: false,
+          summary: "Clear sky",
+        },
+      }
+    );
+    expect(clearEval.unlocked).toBe(true);
+
+    // Rejects clear sky when capsule was recorded during rain
+    const mismatch = evaluateUnlockRule(
+      { unlockType: "weather", weatherCondition: "rain" },
+      {
+        weatherStatus: {
+          available: true,
+          sourceKind: "observation",
+          providerName: "NOAA",
+          condition: "clear",
+          isRaining: false,
+          isFoggy: false,
+          summary: "Clear sky",
+        },
+      }
+    );
+    expect(mismatch.unlocked).toBe(false);
   });
 });

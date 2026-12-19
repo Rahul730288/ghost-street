@@ -38,20 +38,34 @@ export function formatCountdownParts(targetIso: string, serverOffsetMs = 0) {
   };
 }
 
-export function unlockTypeLabel(unlockType: string, weatherCondition?: string | null): string {
+export function unlockTypeLabel(
+  unlockType: string,
+  weatherCondition?: string | null,
+  startTime?: string | null,
+  endTime?: string | null
+): string {
   switch (unlockType) {
     case "always":
-      return "Open on Discovery";
+      return "Open on Arrival";
     case "time_window":
-      return "Night Window (01:00–03:00)";
-    case "weather":
-      return weatherCondition === "fog" ? "Fog-Locked Echo" : "Rain-Locked Echo";
+      return startTime && endTime
+        ? `Daily ${startTime}–${endTime}`
+        : "Custom Daily Time";
+    case "weather": {
+      const cond = String(weatherCondition || "rain").toLowerCase();
+      if (cond === "clear") return "Clear-Sky Seal";
+      if (cond === "clouds") return "Cloudy-Sky Seal";
+      if (cond === "drizzle") return "Drizzle Seal";
+      if (cond === "thunderstorm") return "Storm Seal";
+      if (cond === "fog") return "Fog / Mist Seal";
+      return "Rain Seal";
+    }
     case "one_year":
-      return "1-Year Time Capsule";
+      return "1-Year Time Vault";
     case "three_year":
-      return "3-Year Time Capsule";
+      return "3-Year Time Vault";
     case "custom_date":
-      return "Custom Future Date";
+      return "Custom Timer";
     default:
       return unlockType;
   }

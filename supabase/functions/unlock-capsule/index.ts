@@ -135,13 +135,21 @@ Deno.serve(async (req) => {
       const stations = await metarRes.json();
       const first = Array.isArray(stations) ? stations[0] : null;
       const wx = `${first?.wxString ?? ""} ${first?.rawOb ?? ""}`.toUpperCase();
-      const rain = /(^|\s)[+-]?(SH|TS|FZ)?(RA|DZ|GR)(\s|$)/.test(wx);
-      const fog = /(^|\s)[+-]?(MI|BC|PR|FZ)?(FG|BR)(\s|$)/.test(wx);
-      unlocked = rule.weather_condition === "rain" ? rain : fog;
+      const isTs = /(^|\s)[+-]?(TS)(\w*)(\s|$)/.test(wx);
+      const isRain = /(^|\s)[+-]?(SH|TS|FZ)?(RA|DZ|GR|GS)(\s|$)/.test(wx);
+      const isDz = /(^|\s)[+-]?(FZ)?(DZ)(\s|$)/.test(wx);
+      const isFog = /(^|\s)[+-]?(MI|BC|PR|DR|BL|FZ)?(FG|BR|HZ)(\s|$)/.test(wx);
+      const isClouds = /(^|\s)(BKN|OVC)\d{3}(\s|$)/.test(wx);
+      const liveCond = isTs ? "thunderstorm" : isRain ? "rain" : isDz ? "drizzle" : isFog ? "fog" : isClouds ? "clouds" : "clear";
+      const reqCond = String(rule.weather_condition || "rain").toLowerCase();
+      unlocked =
+        (reqCond === "rain" && (isRain || liveCond === "drizzle")) ||
+        (reqCond === "fog" && isFog) ||
+        liveCond === reqCond;
       reason = unlocked ? "weather_matched" : "weather_not_met";
       message = unlocked
-        ? `Unlocked by observed ${rule.weather_condition}.`
-        : `Waiting for ${rule.weather_condition} observation near this street.`;
+        ? `Unlocked by live matching weather (${liveCond}).`
+        : `Recorded during ${reqCond}. Waiting for ${reqCond} weather to return here (currently ${liveCond}).`;
     }
   }
 

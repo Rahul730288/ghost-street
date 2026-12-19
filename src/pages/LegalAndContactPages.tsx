@@ -17,7 +17,7 @@ export function PrivacyPolicyPage() {
       <section className="space-y-2">
         <h2 className="font-editorial text-2xl text-[#EDEAE0]">1. Purpose &amp; Minimal Collection (DPDP Act 2023)</h2>
         <p>
-          Vanrah — The Wrong Coach processes only what is strictly necessary: your account email/display name,
+          Sooril processes only what is strictly necessary: your account email/display name,
           your voluntarily recorded or uploaded audio capsule, and server-side proximity checks when
           you explicitly use the Ghost Radar. We never sell personal data or maintain background
           location tracking histories.
@@ -36,7 +36,7 @@ export function PrivacyPolicyPage() {
       <section className="space-y-2">
         <h2 className="font-editorial text-2xl text-[#EDEAE0]">3. Adults Only (18+) &amp; Retention</h2>
         <p>
-          Vanrah — The Wrong Coach is intended exclusively for users aged 18 and above. We do not knowingly
+          Sooril is intended exclusively for users aged 18 and above. We do not knowingly
           collect personal data of minors. Long-term storage on zero-budget free hosting (Supabase
           Free / Cloudflare Pages Free) depends on ongoing hosting availability; creators should
           export personal audio copies via Privacy Settings.
@@ -52,7 +52,7 @@ export function TermsAndConditionsPage() {
       <Badge variant="amber">Draft Legal Document · Requires Qualified Legal Review</Badge>
       <h1 className="font-editorial text-4xl text-[#EDEAE0]">Terms and Conditions</h1>
       <p>
-        By accessing Vanrah — The Wrong Coach, you agree to explore strictly in lawful public spaces without
+        By accessing Sooril, you agree to explore strictly in lawful public spaces without
         trespassing, obstructing traffic, or entering unsafe terrain—especially during weather or
         night-window unlocks.
       </p>
@@ -62,7 +62,7 @@ export function TermsAndConditionsPage() {
         Rules, 2021 (including February 2026 Synthetically Generated Information amendments).
       </p>
       <p>
-        Vanrah — The Wrong Coach does not guarantee uninterrupted multi-year storage on zero-budget free tiers.
+        Sooril does not guarantee uninterrupted multi-year storage on zero-budget free tiers.
         This draft notice is tailored for an India initial launch and does not assert automatic
         compliance in every global jurisdiction.
       </p>
@@ -142,7 +142,7 @@ export function ContactGrievancePage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="text-xs font-mono-tech text-[#B5B8AF] space-y-1">
-          <p>Officer Role: Grievance &amp; Data Protection Officer (Vanrah — The Wrong Coach MVP)</p>
+          <p>Officer Role: Grievance &amp; Data Protection Officer (Sooril MVP)</p>
           <p>Email: grievance@ghoststreet.example (Replace prior to live launch)</p>
           <p>Target Acknowledgment SLA: Within 24 hours · Resolution target: 15 days (IT Rules 2021)</p>
         </CardContent>

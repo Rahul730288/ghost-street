@@ -728,10 +728,22 @@ export async function createGhostServer(options = {}) {
           unlockRule.startTime = String(body.startTime || "01:00");
           unlockRule.endTime = String(body.endTime || "03:00");
         } else if (unlockType === "weather") {
-          if (body.weatherCondition !== "rain" && body.weatherCondition !== "fog") {
-            return sendJson(res, 400, { error: "Weather lock requires 'rain' or 'fog'." });
+          const ALLOWED_WX = ["rain", "drizzle", "fog", "thunderstorm", "clouds", "clear"];
+          let recordedCond = body.weatherCondition ? String(body.weatherCondition).toLowerCase() : "";
+          if (!recordedCond || body.imprintLiveWeather) {
+            const liveWx = await getWeatherForCoordinates(latitude, longitude);
+            if (liveWx.available && liveWx.condition) {
+              recordedCond = liveWx.condition;
+            } else if (!recordedCond) {
+              return sendJson(res, 503, {
+                error: "Live regional weather could not be detected right now. Try again shortly or pick another unlock rule.",
+              });
+            }
           }
-          unlockRule.weatherCondition = body.weatherCondition;
+          if (!ALLOWED_WX.includes(recordedCond)) {
+            return sendJson(res, 400, { error: "Unsupported weather seal condition." });
+          }
+          unlockRule.weatherCondition = recordedCond;
         } else if (unlockType === "one_year") {
           const anniv = computeAnniversaryUnlockUtc(nowIso, 1, timezone);
           unlockRule.unlockAtUtc = anniv.unlockAtUtc;

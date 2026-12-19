@@ -10,7 +10,7 @@ export const UNLOCK_TYPES = [
   "custom_date",
 ];
 
-export const WEATHER_CONDITIONS = ["rain", "fog"];
+export const WEATHER_CONDITIONS = ["rain", "drizzle", "fog", "thunderstorm", "clouds", "clear"];
 
 export function isValidTimeZone(timeZone) {
   if (typeof timeZone !== "string" || !timeZone.trim()) return false;
@@ -129,6 +129,77 @@ export function computeAnniversaryUnlockUtc(createdIso, yearsToAdd, timeZone = "
     unlockTimezone: timeZone,
     leapFallbackApplied,
     localWallClockSummary: `${targetYear}-${String(targetMonth).padStart(2, "0")}-${String(targetDay).padStart(2, "0")} ${String(local.hour).padStart(2, "0")}:${String(local.minute).padStart(2, "0")} (${timeZone})`,
+  };
+}
+
+/**
+ * Computes deterministic UTC unlock timestamp from a flexible creator duration
+ * (any combination of years, months, days, hours, minutes).
+ * Enforces server-safe minimum (1 minute) and maximum (10 years).
+ */
+export function computeDurationUnlockUtc(
+  createdIso,
+  { years = 0, months = 0, days = 0, hours = 0, minutes = 0 } = {},
+  timeZone = "Asia/Kolkata"
+) {
+  const created = new Date(createdIso);
+  if (Number.isNaN(created.getTime())) {
+    return { ok: false, error: "Invalid creation timestamp." };
+  }
+  const safeZone = isValidTimeZone(timeZone) ? timeZone : "UTC";
+  const y = Math.max(0, Math.floor(Number(years) || 0));
+  const mo = Math.max(0, Math.floor(Number(months) || 0));
+  const d = Math.max(0, Math.floor(Number(days) || 0));
+  const h = Math.max(0, Math.floor(Number(hours) || 0));
+  const min = Math.max(0, Math.floor(Number(minutes) || 0));
+
+  if (y === 0 && mo === 0 && d === 0 && h === 0 && min === 0) {
+    return { ok: false, error: "Set at least 1 minute of wait duration." };
+  }
+
+  const local = getLocalPartsInTimeZone(created, safeZone);
+  let targetYear = local.year + y;
+  let targetMonth = local.month + mo;
+  while (targetMonth > 12) {
+    targetMonth -= 12;
+    targetYear += 1;
+  }
+
+  const maxDayInMonth = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
+  const clampedDay = Math.min(local.day, maxDayInMonth);
+  const baseDate = zonedWallClockToUtcDate(
+    {
+      year: targetYear,
+      month: targetMonth,
+      day: clampedDay,
+      hour: local.hour,
+      minute: local.minute,
+      second: local.second,
+    },
+    safeZone
+  );
+
+  const offsetMs = ((d * 24 + h) * 60 + min) * 60 * 1000;
+  const unlockUtc = new Date(baseDate.getTime() + offsetMs);
+
+  const minAllowedMs = created.getTime() + 60 * 1000;
+  if (unlockUtc.getTime() < minAllowedMs) {
+    return { ok: false, error: "Wait duration must be at least 1 minute." };
+  }
+  const maxAllowedMs = created.getTime() + 10 * 366 * 24 * 60 * 60 * 1000;
+  if (unlockUtc.getTime() > maxAllowedMs) {
+    return { ok: false, error: "Maximum wait duration is 10 years." };
+  }
+
+  return {
+    ok: true,
+    unlockAtUtc: unlockUtc.toISOString(),
+    unlockTimezone: safeZone,
+    localWallClockSummary: new Intl.DateTimeFormat("en-IN", {
+      timeZone: safeZone,
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(unlockUtc),
   };
 }
 
@@ -310,16 +381,21 @@ export function evaluateUnlockRule(
       };
     }
 
+    const liveCond = String(weatherStatus.condition || "").toLowerCase();
     const matched =
-      (required === "rain" && weatherStatus.isRaining) ||
-      (required === "fog" && weatherStatus.isFoggy);
+      (required === "rain" && (weatherStatus.isRaining || liveCond === "rain" || liveCond === "drizzle")) ||
+      (required === "drizzle" && (liveCond === "drizzle" || weatherStatus.isRaining)) ||
+      (required === "fog" && (weatherStatus.isFoggy || liveCond === "fog")) ||
+      (required === "thunderstorm" && liveCond === "thunderstorm") ||
+      (required === "clouds" && liveCond === "clouds") ||
+      (required === "clear" && liveCond === "clear");
 
     if (matched) {
       return {
         unlocked: true,
         preservedFromDiscovery: false,
         reason: "weather_matched",
-        message: `Unlocked by ${weatherStatus.sourceKind === "simulated_local_only" ? "SIMULATED LOCAL" : weatherStatus.sourceKind} ${required} condition.`,
+        message: `Unlocked by matching ${weatherStatus.sourceKind === "simulated_local_only" ? "SIMULATED LOCAL" : weatherStatus.sourceKind} weather (${required}).`,
         weatherMeta: weatherStatus,
       };
     }
@@ -328,7 +404,7 @@ export function evaluateUnlockRule(
       unlocked: false,
       preservedFromDiscovery: false,
       reason: "weather_not_met",
-      message: `Waiting for ${required === "rain" ? "rain" : "fog"} near the capsule location. Last check: ${weatherStatus.summary || "clear/other"}.`,
+      message: `Recorded during ${required}. Waiting for ${required} weather to return here. Latest: ${weatherStatus.summary || "other"}.`,
       weatherMeta: weatherStatus,
     };
   }

@@ -15,13 +15,13 @@ const RING_RADII = [42, 82, 122, 162];
 function signalColor(state: RadarSignal["state"]) {
   switch (state) {
     case "discovery_range":
-      return "#7FA650"; // Acid green: <= 25m ready to reveal
+      return "#149E63"; // Emerald: <= 25m ready to play
     case "very_close":
-      return "#C85A32"; // Rust orange: rapid pulse
+      return "#F0502E"; // Solar coral: getting close
     case "approaching":
-      return "#E5A93B"; // Signal amber: warming
+      return "#2063F0"; // Cobalt: approaching
     default:
-      return "#8E9289"; // Faint ash
+      return "#84838E"; // Soft slate
   }
 }
 
@@ -39,29 +39,27 @@ export function GhostRadarCanvas({
   const compassOffset = headingDegrees ?? 0;
 
   return (
-    <div className="relative mx-auto w-full max-w-[420px] aspect-square select-none">
+    <div className="relative mx-auto w-full max-w-[380px] aspect-square select-none">
       <svg
         viewBox="0 0 400 400"
         role="img"
-        aria-label="Invisible Ghost Street acoustic radar showing coarse directional echoes without map pins"
+        aria-label="Sooril acoustic radar showing coarse directional voices without map pins"
         className="w-full h-full overflow-visible"
       >
         <defs>
-          <radialGradient id="radarField" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#C85A32" stopOpacity="0.14" />
-            <stop offset="45%" stopColor="#181B19" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#0A0B0A" stopOpacity="0.95" />
+          <radialGradient id="soorilRadarBg" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#F0502E" stopOpacity="0.14" />
+            <stop offset="65%" stopColor="#F0502E" stopOpacity="0.03" />
+            <stop offset="100%" stopColor="#17161C" stopOpacity="0.05" />
           </radialGradient>
-          <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#E5A93B" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="#E5A93B" stopOpacity="0" />
+          <linearGradient id="soorilSweepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#F0502E" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#F0502E" stopOpacity="0" />
           </linearGradient>
         </defs>
 
-        {/* Outer Dial */}
-        <circle cx={cx} cy={cy} r={178} fill="url(#radarField)" stroke="#262A27" strokeWidth="1.5" />
+        <circle cx={cx} cy={cy} r={178} fill="url(#soorilRadarBg)" stroke="var(--border-strong)" strokeWidth="1.5" />
 
-        {/* Concentric Distance Rings */}
         {RING_RADII.map((r, i) => (
           <circle
             key={r}
@@ -69,21 +67,19 @@ export function GhostRadarCanvas({
             cy={cy}
             r={r}
             fill="none"
-            stroke={i === 0 ? "#7FA650" : "#2B302C"}
-            strokeOpacity={i === 0 ? 0.55 : 0.85}
-            strokeWidth={i === 0 ? 1.25 : 1}
+            stroke={i === 0 ? "#149E63" : "var(--border-strong)"}
+            strokeOpacity={i === 0 ? 0.6 : 0.75}
+            strokeWidth={i === 0 ? 1.5 : 1}
             strokeDasharray={i === 1 || i === 3 ? "4 4" : undefined}
           />
         ))}
 
-        {/* Crosshair Axes */}
-        <line x1={cx} y1={24} x2={cx} y2={376} stroke="#1F2420" strokeWidth="1" />
-        <line x1={24} y1={cy} x2={376} y2={cy} stroke="#1F2420" strokeWidth="1" />
+        <line x1={cx} y1={24} x2={cx} y2={376} stroke="var(--border-soft)" strokeWidth="1" />
+        <line x1={24} y1={cy} x2={376} y2={cy} stroke="var(--border-soft)" strokeWidth="1" />
 
-        {/* Cardinal Compass Markers (rotate cleanly when device compass is active) */}
         <g transform={`rotate(${-compassOffset} ${cx} ${cy})`}>
           {[
-            { label: "N", x: cx, y: 15 },
+            { label: "N", x: cx, y: 14 },
             { label: "E", x: 386, y: cy + 4 },
             { label: "S", x: cx, y: 393 },
             { label: "W", x: 14, y: cy + 4 },
@@ -93,47 +89,43 @@ export function GhostRadarCanvas({
               x={dir.x}
               y={dir.y}
               textAnchor="middle"
-              className="fill-[#8E9289] font-mono text-[11px]"
+              className="fill-[var(--ink-secondary)] font-semibold text-[11px]"
             >
               {dir.label}
             </text>
           ))}
         </g>
 
-        {/* Sweeping Acoustic Beam */}
         {scanning && (
           <g className="radar-sweep">
             <path
               d={`M ${cx} ${cy} L ${cx} ${cy - 162} A 162 162 0 0 1 ${cx + 114} ${cy - 114} Z`}
-              fill="url(#sweepGrad)"
+              fill="url(#soorilSweepGrad)"
             />
             <line
               x1={cx}
               y1={cy}
               x2={cx}
               y2={cy - 162}
-              stroke="#E5A93B"
-              strokeOpacity="0.6"
-              strokeWidth="1.25"
+              stroke="#F0502E"
+              strokeOpacity="0.65"
+              strokeWidth="1.5"
             />
           </g>
         )}
 
-        {/* Ring labels */}
-        <text x={cx + 6} y={cy - 44} className="fill-[#7FA650] font-mono text-[9px] opacity-80">
+        <text x={cx + 6} y={cy - 44} className="fill-[#149E63] font-semibold text-[10px]">
           25m
         </text>
-        <text x={cx + 6} y={cy - 84} className="fill-[#8E9289] font-mono text-[9px] opacity-70">
+        <text x={cx + 6} y={cy - 84} className="fill-[var(--ink-muted)] font-medium text-[9px]">
           75m
         </text>
-        <text x={cx + 6} y={cy - 124} className="fill-[#8E9289] font-mono text-[9px] opacity-70">
+        <text x={cx + 6} y={cy - 124} className="fill-[var(--ink-muted)] font-medium text-[9px]">
           250m
         </text>
 
-        {/* Coarse Echo Blips */}
         {signals.map((sig, idx) => {
           const relativeAngle = ((sig.coarseSector.angleDeg - compassOffset) * Math.PI) / 180;
-          // Radial distance inversely mapped from signalStrength
           const radiusPx =
             sig.state === "discovery_range"
               ? 24 + (idx % 3) * 5
@@ -166,31 +158,29 @@ export function GhostRadarCanvas({
                   r={12}
                   fill="none"
                   stroke={color}
-                  strokeWidth="1.4"
+                  strokeWidth="1.5"
                   className={sig.state === "discovery_range" ? "signal-pulse-fast" : "signal-pulse"}
                 />
               )}
               {isSelected && (
-                <circle cx={0} cy={0} r={14} fill="none" stroke="#EDEAE0" strokeWidth="1.25" strokeDasharray="3 2" />
+                <circle cx={0} cy={0} r={14} fill="none" stroke="var(--ink-primary)" strokeWidth="1.5" strokeDasharray="3 2" />
               )}
-              <circle cx={0} cy={0} r={sig.withinDiscoveryRange ? 7 : 5.5} fill={color} />
+              <circle cx={0} cy={0} r={sig.withinDiscoveryRange ? 7.5 : 6} fill={color} />
             </g>
           );
         })}
 
-        {/* User Listener Position Center */}
-        <circle cx={cx} cy={cy} r={5} fill="#EDEAE0" />
-        <circle cx={cx} cy={cy} r={9} fill="none" stroke="#EDEAE0" strokeOpacity="0.35" strokeWidth="1" />
+        <circle cx={cx} cy={cy} r={6} fill="var(--ink-primary)" />
+        <circle cx={cx} cy={cy} r={10} fill="none" stroke="var(--ink-primary)" strokeOpacity="0.28" strokeWidth="1.2" />
       </svg>
 
-      {/* Subtle status overlay pill */}
-      <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full border border-[#262A27] bg-[#0A0B0A]/90 px-3 py-1 text-[11px] font-mono-tech text-[#EDEAE0]">
+      <div className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full sooril-glass px-3 py-1 text-[11px] font-semibold text-[var(--ink-primary)] whitespace-nowrap">
         <span
           className={`h-2 w-2 rounded-full ${
-            demoMode ? "bg-[#E5A93B]" : scanning ? "bg-[#7FA650]" : "bg-[#8E9289]"
+            demoMode ? "bg-[#F0502E]" : scanning ? "bg-[#149E63]" : "bg-[#84838E]"
           }`}
         />
-        <span>{statusLabel || (demoMode ? "DEMO SIGNAL FIELD" : scanning ? "LISTENING TO STREET" : "STANDBY")}</span>
+        <span>{statusLabel || (demoMode ? "DEMO SIGNAL FIELD" : scanning ? "Listening nearby" : "Standby")}</span>
       </div>
     </div>
   );

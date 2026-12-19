@@ -3,7 +3,7 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { LandingPage } from "../src/pages/LandingPage";
 import { GhostRadarCanvas } from "../src/components/GhostRadarCanvas";
-import { InteractiveDemoTour } from "../src/components/InteractiveDemoTour";
+import { SpotlightTour } from "../src/components/SpotlightTour";
 import { AppRoutes } from "../src/App";
 import { AuthProvider } from "../src/context/AuthContext";
 import { CapsuleComposerProvider } from "../src/context/CapsuleComposerContext";
@@ -21,7 +21,7 @@ function renderAppAt(route: string) {
   );
 }
 
-describe("Frontend UI, 3D World Fallback & Game HUD", () => {
+describe("Sooril UI, Interactive 3D World Fallback, Coach-Mark Tour & Flows", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.stubGlobal(
@@ -33,7 +33,7 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
             JSON.stringify({
               ok: true,
               mode: "local",
-              serverNowUtc: "2026-12-18T15:00:00.000Z",
+              serverNowUtc: "2026-12-19T06:00:00.000Z",
               weatherProvider: "disabled",
               isProduction: false,
               hasAdminAccount: true,
@@ -45,7 +45,7 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
         if (url.includes("/api/radar/scan")) {
           return new Response(
             JSON.stringify({
-              serverNowUtc: "2026-12-18T15:00:00.000Z",
+              serverNowUtc: "2026-12-19T06:00:00.000Z",
               demoMode: true,
               count: 1,
               signals: [
@@ -55,7 +55,7 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
                   category: "nostalgia",
                   isDemo: true,
                   coarseSector: { label: "NE", angleDeg: 45 },
-                  bandLabel: "Within 25m · Ready to Reveal",
+                  bandLabel: "Within 25m · Ready to Play",
                   approxMeters: 15,
                   signalStrength: 1,
                   state: "discovery_range",
@@ -73,12 +73,14 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
           return new Response(
             JSON.stringify({
               weather: {
-                available: false,
-                sourceKind: "unavailable",
-                providerName: "None",
+                available: true,
+                sourceKind: "observation",
+                providerName: "NOAA",
+                condition: "clear",
+                temperatureC: 25,
                 isRaining: false,
                 isFoggy: false,
-                summary: "Unavailable",
+                summary: "Clear Sky · 25°C",
               },
             }),
             { status: 200, headers: { "Content-Type": "application/json" } }
@@ -92,7 +94,7 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
     );
   });
 
-  it("renders unobstructed Landing Page with tactical [ TUNE IN ] CTA and copy", () => {
+  it("renders warm daylight Sooril Landing Page with Start Exploring & Drop a Voice CTAs", () => {
     render(
       <MemoryRouter>
         <WorldProvider>
@@ -100,15 +102,13 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
         </WorldProvider>
       </MemoryRouter>
     );
-    expect(screen.getByText("VANRAH")).toBeInTheDocument();
-    expect(screen.getByText("THE WRONG COACH")).toBeInTheDocument();
-    expect(screen.getByText("[ TUNE IN ]")).toBeInTheDocument();
-    expect(
-      screen.getByText("Voices stay where you leave them. Locked to rain, night, or time.")
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Leave a voice\./i)).toBeInTheDocument();
+    expect(screen.getByText(/Let the place keep it\./i)).toBeInTheDocument();
+    expect(screen.getByText("Start Exploring")).toBeInTheDocument();
+    expect(screen.getByText("Drop a Voice")).toBeInTheDocument();
   });
 
-  it("renders circular Ghost Radar SVG without pin maps or coordinate text", () => {
+  it("renders circular Sooril radar SVG without pin maps or exact coordinate text", () => {
     render(
       <GhostRadarCanvas
         signals={[
@@ -118,7 +118,7 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
             category: "nostalgia",
             isDemo: true,
             coarseSector: { label: "NE", angleDeg: 45 },
-            bandLabel: "Within 25m · Ready to Reveal",
+            bandLabel: "Within 25m · Ready to Play",
             approxMeters: 15,
             signalStrength: 1,
             state: "discovery_range",
@@ -135,18 +135,14 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
         demoMode={true}
       />
     );
-    expect(
-      screen.getByRole("img", {
-        name: /Invisible Ghost Street acoustic radar/i,
-      })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Sooril acoustic radar/i })).toBeInTheDocument();
     expect(screen.getByText("DEMO SIGNAL FIELD")).toBeInTheDocument();
   });
 
-  it("renders RadarPage with FM Band Tuner, mobile dock, and Demo Mode signals", async () => {
+  it("renders Explore RadarPage with FM Band Tuner, bottom dock, and Demo Walk", async () => {
     renderAppAt("/radar");
     await waitFor(() => {
-      expect(screen.getByText(/SONAR RADAR \/\/ DEMO FIELD/i)).toBeInTheDocument();
+      expect(screen.getByText(/Explore Voices \(Demo\)/i)).toBeInTheDocument();
     });
     expect(screen.getByText("FM BAND TUNER")).toBeInTheDocument();
     expect(screen.getByLabelText("Mobile quick game dock")).toBeInTheDocument();
@@ -155,7 +151,41 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
     });
   });
 
-  it("protects Admin and Moderation routes from anonymous users", async () => {
+  it("renders Create Capsule studio with Wait Timer (Y/M/D/H/Min), Custom Daily Hours & Live Weather Seal", async () => {
+    renderAppAt("/create");
+    await waitFor(() => {
+      expect(screen.getByText("Drop a Voice")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText("Wait timer / date"));
+    expect(screen.getByText("5 min")).toBeInTheDocument();
+    expect(screen.getByText("2 yrs")).toBeInTheDocument();
+    expect(screen.getByText("Minutes")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Daily custom hours"));
+    expect(screen.getByText("Opens at")).toBeInTheDocument();
+    expect(screen.getByText("Closes at")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Live weather seal"));
+    expect(screen.getByText(/Stamped with Live Sky/i)).toBeInTheDocument();
+  });
+
+  it("steps through the YouTube-style SpotlightTour coach marks", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <WorldProvider>
+          <SpotlightTour forceOpen={true} />
+        </WorldProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText("Spin & tap the sound monument")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
+    expect(screen.getByText("Automatic regional weather")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
+    expect(screen.getByText("Explore voices around you")).toBeInTheDocument();
+  });
+
+  it("protects Admin/Moderation routes and renders legal & capsule routes cleanly", async () => {
     renderAppAt("/admin");
     await waitFor(() => {
       expect(screen.getByText("Administrator Access Only")).toBeInTheDocument();
@@ -165,9 +195,7 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
     await waitFor(() => {
       expect(screen.getByText("Moderator Access Restricted")).toBeInTheDocument();
     });
-  });
 
-  it("renders India-first Legal, Grievance, QR, and Capsule creation routes cleanly", async () => {
     renderAppAt("/legal/privacy");
     await waitFor(() => {
       expect(screen.getByText("Privacy Policy (India-First Draft)")).toBeInTheDocument();
@@ -182,28 +210,5 @@ describe("Frontend UI, 3D World Fallback & Game HUD", () => {
     await waitFor(() => {
       expect(screen.getByText("Open After Three Years")).toBeInTheDocument();
     });
-  });
-
-  it("renders InteractiveDemoTour and steps through Ping -> Tune -> Radar", async () => {
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <WorldProvider>
-          <InteractiveDemoTour forceOpen={true} />
-        </WorldProvider>
-      </MemoryRouter>
-    );
-
-    expect(screen.getByText(/PLAYABLE DEMO · 01 \/ 03/i)).toBeInTheDocument();
-    expect(screen.getByText("Ping The Street")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText(/SEND SONAR PING/i));
-    expect(screen.getByText(/SONAR SENT/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
-    expect(screen.getByText("Lock To 104.2 MHz")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
-    expect(screen.getByText("Locked To Moment Or Time")).toBeInTheDocument();
-    expect(screen.getByText(/ENTER LIVE RADAR/i)).toBeInTheDocument();
   });
 });
