@@ -28,8 +28,10 @@ const LIQUID_VERT = `
     vec3 p = position;
     float w1 = sin(p.x * 2.1 + uTime * 1.15) * cos(p.y * 1.85 - uTime * 0.95);
     float w2 = sin(p.z * 2.4 + uTime * 1.4) * 0.5;
-    float ripple = sin(length(p.xy) * 5.2 - uPulse * 14.0) * exp(-uPulse * 2.6) * 0.24;
-    float pointerPull = dot(normalize(p.xy), uPointer) * 0.08 * (1.0 - smoothstep(0.0, 2.0, length(p.xy)));
+    float xyLen = length(p.xy);
+    float ripple = sin(xyLen * 5.2 - uPulse * 14.0) * exp(-uPulse * 2.6) * 0.24;
+    vec2 safeXyDir = xyLen > 0.001 ? (p.xy / xyLen) : vec2(0.0);
+    float pointerPull = dot(safeXyDir, uPointer) * 0.08 * (1.0 - smoothstep(0.0, 2.0, xyLen));
     float disp = (w1 * 0.095 + w2 * 0.055 + ripple + pointerPull) * (1.0 + uEnergy * 0.85);
     vec3 displaced = p + normal * disp;
     vDisp = disp;
@@ -207,7 +209,7 @@ export function VanrahOrbWorld3D() {
     scene.add(worldGroup);
 
     // 1. Liquid Pastel-Green Glass Core Sphere
-    const coreGeo = new THREE.IcosahedronGeometry(1.75, liteRef.current ? 4 : 5);
+    const coreGeo = new THREE.SphereGeometry(1.75, liteRef.current ? 40 : 64, liteRef.current ? 40 : 64);
     const coreUniforms = {
       uTime: { value: 0 },
       uPulse: { value: 10 },
@@ -263,10 +265,23 @@ export function VanrahOrbWorld3D() {
     }
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-    const pMat = new THREE.PointsMaterial({ color: 0x52c983, size: 0.09, transparent: true, opacity: 0.45 });
+    const dotCanvas = document.createElement("canvas");
+    dotCanvas.width = 32;
+    dotCanvas.height = 32;
+    const dCtx = dotCanvas.getContext("2d");
+    if (dCtx) {
+      const g = dCtx.createRadialGradient(16, 16, 0, 16, 16, 16);
+      g.addColorStop(0, "rgba(255,255,255,1)");
+      g.addColorStop(0.5, "rgba(255,255,255,0.65)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      dCtx.fillStyle = g;
+      dCtx.fillRect(0, 0, 32, 32);
+    }
+    const dotTex = new THREE.CanvasTexture(dotCanvas);
+    const pMat = new THREE.PointsMaterial({ map: dotTex, color: 0x52c983, size: 0.14, transparent: true, opacity: 0.52, depthWrite: false });
     const particles = new THREE.Points(pGeo, pMat);
     scene.add(particles);
-    disposables.push(pGeo, pMat);
+    disposables.push(dotTex, pGeo, pMat);
 
     // 5. Orbiting Floating Vem Bubbles
     const vemGroup = new THREE.Group();
