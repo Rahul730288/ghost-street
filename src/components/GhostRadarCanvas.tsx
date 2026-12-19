@@ -180,7 +180,7 @@ export function GhostRadarCanvas({
             demoMode ? "bg-[#16A357]" : scanning ? "bg-[#4CC780]" : "bg-[#8BA396]"
           }`}
         />
-        <span>{statusLabel || (demoMode ? "DEMO SIGNAL FIELD" : scanning ? "Listening nearby" : "Standby")}</span>
+        <span>{statusLabel || (demoMode ? "Demo Mode" : scanning ? "Listening nearby" : "Standby")}</span>
       </div>
     </div>
   );

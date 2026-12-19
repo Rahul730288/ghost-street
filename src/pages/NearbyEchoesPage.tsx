@@ -4,7 +4,6 @@ import { Compass, Filter, Radio } from "lucide-react";
 import { ghostApi } from "@/lib/api";
 import { useWorld } from "@/context/WorldContext";
 import { CAPSULE_CATEGORIES } from "@shared/moderation";
-import { RadioFrequencyDial } from "@/components/RadioFrequencyDial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -101,8 +100,6 @@ export function NearbyEchoesPage() {
         </div>
       </div>
 
-      <RadioFrequencyDial />
-
       <div className="flex flex-wrap items-center gap-3 rounded-2xl vanrah-card p-3.5 text-xs">
         <span className="inline-flex items-center gap-1.5 font-semibold text-[#16A357]">
           <Filter className="h-3.5 w-3.5" /> Filter:
@@ -149,7 +146,7 @@ export function NearbyEchoesPage() {
               <CardHeader className="pb-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Badge variant={item.withinDiscoveryRange ? "acid" : "amber"}>
-                    {item.coarseSector.label} · ~{item.approxMeters}m · {item.frequencyMhz.toFixed(1)} MHz
+                    {item.coarseSector.label} · ~{item.approxMeters}m
                   </Badge>
                   <Badge variant="muted">{item.category}</Badge>
                 </div>

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, Pause, Play, Share2, Volume2, VolumeX, Check } from "lucide-react";
+import { Download, Pause, Play, Share2, Volume2, VolumeX, Check, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useWorld } from "@/context/WorldContext";
-import { soundEngine } from "@/lib/soundEngine";
 import { generateDecryptedStoryCard } from "@/lib/storyShare";
 import { formatDurationSeconds } from "@/lib/utils";
 
@@ -20,6 +19,10 @@ interface AudioWaveformPlayerProps {
   timestampLabel?: string;
 }
 
+const BASE_BARS = Array.from({ length: 34 }, (_, i) =>
+  22 + Math.round(Math.abs(Math.sin(i * 0.65) * 48 + Math.cos(i * 0.35) * 18))
+);
+
 export function AudioWaveformPlayer({
   srcUrl,
   title,
@@ -27,8 +30,8 @@ export function AudioWaveformPlayer({
   isSyntheticAudio = false,
   syntheticDisclosure,
   allowDownload = false,
-  lockTag = "OPEN SIGNAL",
-  distanceLabel = "≤ 25m LOCK",
+  lockTag = "Open Signal",
+  distanceLabel = "≤ 25m range",
   frequencyMhz = 104.2,
   timestampLabel,
 }: AudioWaveformPlayerProps) {
@@ -38,17 +41,19 @@ export function AudioWaveformPlayer({
   const [muted, setMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(durationSeconds);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const [shareBusy, setShareBusy] = useState(false);
   const [shareStatus, setShareStatus] = useState<string | null>(null);
-  const [bars, setBars] = useState<number[]>(() =>
-    Array.from({ length: 34 }, (_, i) => 18 + Math.round(Math.abs(Math.sin(i * 0.65)) * 55))
-  );
+  const [bars, setBars] = useState<number[]>(BASE_BARS);
 
-  const analyserRef = useRef<{ ctx: AudioContext; analyser: AnalyserNode; raf: number } | null>(null);
-
+  // Clean native audio listener (never hijacks speaker output via createMediaElementSource)
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
+
+    setPlaying(false);
+    setCurrentTime(0);
+    setAudioError(null);
 
     const onTime = () => setCurrentTime(audio.currentTime || 0);
     const onMeta = () => {
@@ -56,83 +61,76 @@ export function AudioWaveformPlayer({
         setDuration(audio.duration);
       }
     };
-    const onEnded = () => {
+    const onPlay = () => setPlaying(true);
+    const onPause = () => {
       setPlaying(false);
       setAudioEnergy(0);
-      soundEngine.setTapeHiss(false);
+    };
+    const onEnded = () => {
+      setPlaying(false);
+      setCurrentTime(audio.duration || durationSeconds);
+      setAudioEnergy(0);
+    };
+    const onErr = () => {
+      setPlaying(false);
+      setAudioEnergy(0);
+      setAudioError("Could not load this audio format cleanly in this browser.");
     };
 
     audio.addEventListener("timeupdate", onTime);
     audio.addEventListener("loadedmetadata", onMeta);
+    audio.addEventListener("play", onPlay);
+    audio.addEventListener("pause", onPause);
     audio.addEventListener("ended", onEnded);
+    audio.addEventListener("error", onErr);
 
     return () => {
+      audio.pause();
       audio.removeEventListener("timeupdate", onTime);
       audio.removeEventListener("loadedmetadata", onMeta);
+      audio.removeEventListener("play", onPlay);
+      audio.removeEventListener("pause", onPause);
       audio.removeEventListener("ended", onEnded);
-      soundEngine.setTapeHiss(false);
+      audio.removeEventListener("error", onErr);
       setAudioEnergy(0);
-      if (analyserRef.current) {
-        cancelAnimationFrame(analyserRef.current.raf);
-        void analyserRef.current.ctx.close().catch(() => {});
-        analyserRef.current = null;
-      }
     };
-  }, [srcUrl, setAudioEnergy]);
+  }, [srcUrl, durationSeconds, setAudioEnergy]);
 
-  function startAnalyser() {
-    const audio = audioRef.current;
-    if (!audio || analyserRef.current) return;
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-
-    try {
-      const ctx = new AudioCtx();
-      const source = ctx.createMediaElementSource(audio);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 64;
-      source.connect(analyser);
-      analyser.connect(ctx.destination);
-
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
-        analyser.getByteFrequencyData(data);
-        let sum = 0;
-        const next = Array.from({ length: 34 }, (_, idx) => {
-          const val = data[idx % data.length] || 0;
-          sum += val;
-          return Math.max(12, Math.round((val / 255) * 94));
-        });
-        setAudioEnergy(Math.min(1, sum / (34 * 190)));
-        setBars(next);
-        if (analyserRef.current) {
-          analyserRef.current.raf = requestAnimationFrame(tick);
-        }
-      };
-      analyserRef.current = { ctx, analyser, raf: requestAnimationFrame(tick) };
-    } catch {
-      // Fallback cleanly if media source hookup is unavailable
+  // Smooth lightweight waveform animation during playback
+  useEffect(() => {
+    if (!playing) {
+      setBars(BASE_BARS);
+      return;
     }
-  }
+    const id = window.setInterval(() => {
+      const t = performance.now() * 0.006;
+      setBars(
+        BASE_BARS.map((base, idx) =>
+          Math.max(16, Math.min(94, Math.round(base * (0.65 + 0.45 * Math.sin(t + idx * 0.55)))))
+        )
+      );
+      setAudioEnergy(0.55 + 0.25 * Math.sin(t));
+    }, 90);
+    return () => clearInterval(id);
+  }, [playing, setAudioEnergy]);
 
   async function togglePlay() {
     const audio = audioRef.current;
     if (!audio) return;
-    if (playing) {
+    setAudioError(null);
+    if (!audio.paused) {
       audio.pause();
-      setPlaying(false);
-      soundEngine.setTapeHiss(false);
-      setAudioEnergy(0);
-    } else {
-      startAnalyser();
-      if (analyserRef.current?.ctx.state === "suspended") {
-        await analyserRef.current.ctx.resume();
+      return;
+    }
+    try {
+      if (audio.ended || (duration > 0 && audio.currentTime >= duration - 0.05)) {
+        audio.currentTime = 0;
       }
       await audio.play();
-      setPlaying(true);
-      soundEngine.setTapeHiss(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Tap play again or check browser audio permissions.";
+      setAudioError(msg);
+      toast.error("Playback blocked: " + msg);
     }
   }
 
@@ -154,7 +152,7 @@ export function AudioWaveformPlayer({
         lockTag,
         durationLabel: formatDurationSeconds(duration),
       });
-      const file = new File([blob], "ghost-street-signal.png", { type: "image/png" });
+      const file = new File([blob], "vanrah-story-card.png", { type: "image/png" });
       if (
         typeof navigator !== "undefined" &&
         typeof navigator.canShare === "function" &&
@@ -162,7 +160,7 @@ export function AudioWaveformPlayer({
       ) {
         await navigator.share({
           title: `Vanrah — ${title}`,
-          text: `${frequencyMhz.toFixed(1)} MHz · ${distanceLabel}`,
+          text: `${distanceLabel} · ${lockTag}`,
           files: [file],
         });
         setShareStatus("Shared 9:16 Story Card");
@@ -187,14 +185,14 @@ export function AudioWaveformPlayer({
   const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
-    <div className="rounded-3xl sooril-glass p-5 space-y-4">
-      <audio ref={audioRef} src={srcUrl} preload="metadata" />
+    <div className="rounded-3xl vanrah-card p-5 space-y-4">
+      <audio ref={audioRef} src={srcUrl} preload="auto" playsInline />
 
       {/* Header Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-soft)] pb-3">
         <div className="space-y-0.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-            <span className="text-[var(--accent-coral)]">Vem</span>
+            <span className="text-[#16A357]">Vem</span>
             <span className="text-[var(--ink-muted)]">·</span>
             <span className="text-[var(--accent-cobalt)]">{lockTag}</span>
           </div>
@@ -215,14 +213,21 @@ export function AudioWaveformPlayer({
         </p>
       )}
 
+      {audioError && (
+        <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3 py-2 text-xs text-red-600">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{audioError}</span>
+        </div>
+      )}
+
       {/* Waveform Visualizer */}
       <div className="rounded-2xl bg-[var(--bg-subtle)] p-4 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={togglePlay}
+            onClick={() => void togglePlay()}
             aria-label={playing ? "Pause voice" : "Play voice"}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--accent-coral)] text-white shadow-md hover:scale-105 transition-transform cursor-pointer"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#16A357] text-white shadow-md hover:scale-105 transition-transform cursor-pointer"
           >
             {playing ? <Pause className="h-4.5 w-4.5" /> : <Play className="h-4.5 w-4.5 ml-0.5" />}
           </button>
@@ -237,7 +242,7 @@ export function AudioWaveformPlayer({
                   className="flex-1 rounded-full transition-all duration-100"
                   style={{
                     height: `${height}%`,
-                    backgroundColor: active ? "var(--accent-coral)" : "rgba(132, 131, 142, 0.30)",
+                    backgroundColor: active ? "#16A357" : "rgba(118, 142, 128, 0.32)",
                   }}
                 />
               );
@@ -258,7 +263,7 @@ export function AudioWaveformPlayer({
               setCurrentTime(next);
               if (audioRef.current) audioRef.current.currentTime = next;
             }}
-            className="w-full accent-[var(--accent-coral)] cursor-pointer"
+            className="w-full accent-[#16A357] cursor-pointer"
           />
           <div className="flex justify-between text-[11px] font-medium text-[var(--ink-secondary)] tabular-nums">
             <span>{formatDurationSeconds(currentTime)}</span>
@@ -270,7 +275,7 @@ export function AudioWaveformPlayer({
       {/* Transport & Share */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
-          <Button type="button" onClick={togglePlay}>
+          <Button type="button" variant="acid" onClick={() => void togglePlay()}>
             {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             {playing ? "Pause" : "Play Voice"}
           </Button>
@@ -287,7 +292,7 @@ export function AudioWaveformPlayer({
 
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={handleShareStoryCard} disabled={shareBusy}>
-            {shareStatus ? <Check className="h-3.5 w-3.5 text-[var(--accent-emerald)]" /> : <Share2 className="h-3.5 w-3.5 text-[var(--accent-coral)]" />}
+            {shareStatus ? <Check className="h-3.5 w-3.5 text-[#16A357]" /> : <Share2 className="h-3.5 w-3.5 text-[#D46B8B]" />}
             {shareBusy ? "Saving..." : "Share Card"}
           </Button>
 
@@ -304,7 +309,7 @@ export function AudioWaveformPlayer({
         </div>
       </div>
 
-      {shareStatus && <p className="text-xs font-medium text-[var(--accent-emerald)]">{shareStatus}</p>}
+      {shareStatus && <p className="text-xs font-medium text-[#16A357]">{shareStatus}</p>}
     </div>
   );
 }

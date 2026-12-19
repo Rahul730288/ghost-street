@@ -9,13 +9,11 @@ import {
   Share2,
   Sparkles,
   MapPinOff,
-  CircleDot,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ghostApi, type RadarSignal } from "@/lib/api";
 import { useWorld } from "@/context/WorldContext";
 import { GhostRadarCanvas } from "@/components/GhostRadarCanvas";
-import { RadioFrequencyDial } from "@/components/RadioFrequencyDial";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -35,10 +33,9 @@ export function RadarPage() {
   } = useWorld();
 
   const [demoMode, setDemoMode] = useState(true);
-  const [show2DScope, setShow2DScope] = useState(true);
   const [demoPos, setDemoPos] = useState(DEMO_ORIGIN);
   const [scanning, setScanning] = useState(false);
-  const [gpsStatus, setGpsStatus] = useState<string>("SCANNING SECTOR");
+  const [gpsStatus, setGpsStatus] = useState<string>("Demo Mode");
   const [gpsError, setGpsError] = useState<string | null>(null);
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
@@ -95,7 +92,7 @@ export function RadarPage() {
   useEffect(() => {
     if (!demoMode) return;
     setScanning(true);
-    setGpsStatus("DEMO SECTOR · 104.2 MHz");
+    setGpsStatus("Demo Mode");
     setAccuracy(12);
     void runServerScan(demoPos.lat, demoPos.lon, 12, true);
     void ghostApi
@@ -125,19 +122,19 @@ export function RadarPage() {
   function startLiveGpsRadar() {
     setGpsError(null);
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setGpsError("Geolocation unsupported in this browser. Using Demo Mode.");
+      setGpsError("Location is not supported in this browser. Using Demo Mode instead.");
       return;
     }
     stopLiveWatch();
     setDemoMode(false);
     setScanning(true);
-    setGpsStatus("REQUESTING GPS FIX...");
+    setGpsStatus("Finding your location...");
 
     watchIdRef.current = navigator.geolocation.watchPosition(
       (position) => {
         const { latitude, longitude, accuracy: acc } = position.coords;
         setAccuracy(acc);
-        setGpsStatus(`LIVE GPS · ±${Math.round(acc)}m`);
+        setGpsStatus(`Live GPS · ±${Math.round(acc)}m`);
         void runServerScan(latitude, longitude, acc, false);
         void ghostApi
           .getWeatherStatus(latitude, longitude)
@@ -148,7 +145,7 @@ export function RadarPage() {
         setScanning(false);
         setGpsError(
           err.code === err.PERMISSION_DENIED
-            ? "Location permission denied. Switch back to Demo Mode or enable location."
+            ? "Location permission denied. Switch back to Demo Mode or allow location."
             : "GPS unavailable indoors. Try Demo Mode or step outdoors."
         );
       },
@@ -165,9 +162,9 @@ export function RadarPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6 space-y-5">
-      {/* Clean Friendly Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl sooril-glass px-5 py-4">
+    <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6 space-y-5">
+      {/* Simple Top Bar: Demo vs Live GPS */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl vanrah-card px-5 py-4">
         <div className="min-w-0">
           <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--ink-primary)]">
             {demoMode ? "Find Vems (Demo)" : "Find Nearby Vems"}
@@ -200,24 +197,6 @@ export function RadarPage() {
             <Navigation className="h-3.5 w-3.5" />
             Live GPS
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setShow2DScope((v) => !v)}
-          >
-            <CircleDot className="h-3.5 w-3.5" />
-            {show2DScope ? "Hide Scope" : "2D Scope"}
-          </Button>
-          <Button
-            type="button"
-            variant="acid"
-            size="sm"
-            onClick={() => triggerSonarPing(0, 0, true)}
-          >
-            <Radio className="h-3.5 w-3.5" />
-            Pulse
-          </Button>
           <Link to="/share">
             <Button type="button" variant="outline" size="icon" aria-label="Share card" className="h-8.5 w-8.5">
               <Share2 className="h-3.5 w-3.5" />
@@ -227,7 +206,7 @@ export function RadarPage() {
       </div>
 
       {gpsError && (
-        <div role="alert" className="flex items-center gap-2 rounded-2xl border border-[var(--accent-coral)]/40 bg-[var(--accent-coral)]/10 p-3 text-xs text-[var(--accent-coral)]">
+        <div role="alert" className="flex items-center gap-2 rounded-2xl border border-red-500/35 bg-red-500/10 p-3 text-xs text-red-600">
           <MapPinOff className="h-4 w-4 shrink-0" />
           <span>{gpsError}</span>
         </div>
@@ -241,47 +220,47 @@ export function RadarPage() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-12 items-start">
-        <div className="lg:col-span-6 min-w-0 space-y-4">
-          <RadioFrequencyDial />
-
-          {show2DScope && (
-            <div className="rounded-3xl sooril-glass p-4">
-              <GhostRadarCanvas
-                signals={signals}
-                selectedId={selectedSignal?.id || null}
-                onSelectSignal={(s: RadarSignal) => setSelectedSignalId(s.id)}
-                headingDegrees={heading}
-                scanning={scanning}
-                demoMode={demoMode}
-                statusLabel={gpsStatus}
-              />
-            </div>
-          )}
+        {/* Clean Radar Scope + Demo Walk Controls */}
+        <div className="lg:col-span-5 min-w-0 space-y-4">
+          <div className="rounded-3xl vanrah-card p-4 sm:p-5 space-y-3">
+            <GhostRadarCanvas
+              signals={signals}
+              selectedId={selectedSignal?.id || null}
+              onSelectSignal={(s: RadarSignal) => setSelectedSignalId(s.id)}
+              headingDegrees={heading}
+              scanning={scanning}
+              demoMode={demoMode}
+              statusLabel={gpsStatus}
+            />
+            <p className="text-center text-[11px] text-[var(--ink-secondary)]">
+              Walk into the inner 25m circle to unlock a voice. No exact coordinates are ever shown.
+            </p>
+          </div>
 
           {demoMode && (
             <Card>
-              <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="space-y-1 text-center sm:text-left">
-                  <div className="flex items-center justify-center sm:justify-start gap-2 text-xs font-bold text-[var(--ink-primary)]">
+              <CardContent className="p-4 flex items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--ink-primary)]">
                     <span>Demo Walk</span>
                     <button
                       type="button"
                       onClick={() => setDemoPos(DEMO_ORIGIN)}
-                      className="inline-flex items-center gap-1 text-[var(--accent-coral)] font-medium hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[#16A357] font-medium hover:underline cursor-pointer"
                     >
                       <RefreshCw className="h-3 w-3" /> Reset
                     </button>
                   </div>
                   <p className="text-xs text-[var(--ink-secondary)]">
-                    Try moving closer to unlock any voice indoors.
+                    Test moving closer indoors.
                   </p>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 shrink-0 w-[186px]">
+                <div className="grid grid-cols-3 gap-1.5 shrink-0 w-[164px]">
                   <div />
                   <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0.00035, 0)}>N</Button>
                   <div />
                   <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0, -0.00035)}>W</Button>
-                  <Button type="button" size="sm" onClick={() => nudgeDemo(0.00011, 0.00004)}>Go</Button>
+                  <Button type="button" size="sm" variant="acid" onClick={() => nudgeDemo(0.00011, 0.00004)}>Go</Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0, 0.00035)}>E</Button>
                   <div />
                   <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(-0.00035, 0)}>S</Button>
@@ -292,9 +271,10 @@ export function RadarPage() {
           )}
         </div>
 
-        <div className="lg:col-span-6 min-w-0 space-y-4">
+        {/* Selected Vem + Clean List */}
+        <div className="lg:col-span-7 min-w-0 space-y-4">
           {selectedSignal && (
-            <Card className={selectedSignal.withinDiscoveryRange ? "ring-2 ring-[var(--accent-emerald)]/35" : ""}>
+            <Card className={selectedSignal.withinDiscoveryRange ? "ring-2 ring-[#16A357]/35" : ""}>
               <CardHeader className="pb-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
                   <Badge variant={selectedSignal.withinDiscoveryRange ? "acid" : "rust"}>
@@ -317,7 +297,7 @@ export function RadarPage() {
                   <Link to={`/discover/${selectedSignal.id}`} className="block">
                     <Button variant="acid" className="w-full">
                       <Radio className="h-4 w-4" />
-                      Play Vem ({selectedSignal.approxMeters}m)
+                      Open &amp; Listen ({selectedSignal.approxMeters}m)
                     </Button>
                   </Link>
                 ) : (
@@ -325,7 +305,7 @@ export function RadarPage() {
                     <span className="text-[var(--ink-secondary)]">
                       Move <strong className="text-[var(--ink-primary)]">{selectedSignal.coarseSector.label}</strong> into 25m range.
                     </span>
-                    <Link to={`/countdown/${selectedSignal.id}`} className="font-semibold text-[var(--accent-coral)] hover:underline">
+                    <Link to={`/countdown/${selectedSignal.id}`} className="font-semibold text-[#16A357] hover:underline">
                       View Details →
                     </Link>
                   </div>
@@ -334,10 +314,10 @@ export function RadarPage() {
             </Card>
           )}
 
-          <div className="rounded-3xl sooril-glass p-4 space-y-2 max-h-[290px] overflow-y-auto">
-            <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-[var(--ink-secondary)]">
+          <div className="rounded-3xl vanrah-card p-4 space-y-2 max-h-[340px] overflow-y-auto">
+            <div className="flex items-center justify-between px-1 text-xs font-semibold text-[var(--ink-secondary)]">
               <span>Nearby Vems ({signals.length})</span>
-              <span>Tap to select</span>
+              <span>Tap one to select</span>
             </div>
             {signals.map((sig) => (
               <button
@@ -349,19 +329,19 @@ export function RadarPage() {
                 }}
                 className={`w-full text-left rounded-2xl border px-3.5 py-2.5 transition-colors cursor-pointer ${
                   selectedSignal?.id === sig.id
-                    ? "border-[var(--accent-coral)] bg-[var(--accent-coral)]/8"
-                    : "border-[var(--border-soft)] bg-[var(--bg-subtle)]/60 hover:bg-[var(--bg-surface-solid)]"
+                    ? "border-[#16A357] bg-[#EAF7EF] dark:bg-[#1E3629]"
+                    : "border-[var(--border-soft)] bg-[var(--bg-subtle)]/55 hover:bg-[var(--bg-surface-solid)]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 min-w-0">
                   <span className="font-display text-sm font-bold text-[var(--ink-primary)] truncate min-w-0">{sig.title}</span>
-                  <span className="text-xs font-semibold text-[var(--accent-coral)] shrink-0 tabular-nums">
+                  <span className="text-xs font-semibold text-[#16A357] shrink-0 tabular-nums">
                     ~{sig.approxMeters}m
                   </span>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--ink-secondary)]">
-                  <span>{sig.coarseSector.label} · {sig.frequencyMhz.toFixed(1)} MHz</span>
-                  <span className={`truncate max-w-full font-semibold ${sig.withinDiscoveryRange ? "text-[var(--accent-emerald)]" : "text-[var(--accent-cobalt)]"}`}>
+                  <span>Direction: {sig.coarseSector.label}</span>
+                  <span className={`truncate max-w-full font-semibold ${sig.withinDiscoveryRange ? "text-[#16A357]" : "text-[var(--ink-secondary)]"}`}>
                     {sig.withinDiscoveryRange ? "Ready to play" : unlockTypeLabel(sig.unlockType, sig.weatherCondition)}
                   </span>
                 </div>

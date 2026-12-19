@@ -135,15 +135,15 @@ describe("Vanrah UI, Liquid 3D Vem Sphere, Story Guide & Flows", () => {
       />
     );
     expect(screen.getByRole("img", { name: /Vanrah vem scanner/i })).toBeInTheDocument();
-    expect(screen.getByText("DEMO SIGNAL FIELD")).toBeInTheDocument();
+    expect(screen.getByText("Demo Mode")).toBeInTheDocument();
   });
 
-  it("renders Find Vems (Demo) RadarPage with FM Band Tuner and bottom dock", async () => {
+  it("renders simplified Find Vems (Demo) RadarPage with Demo Walk, nearby list & bottom dock", async () => {
     renderAppAt("/radar");
     await waitFor(() => {
       expect(screen.getByText(/Find Vems \(Demo\)/i)).toBeInTheDocument();
     });
-    expect(screen.getByText("FM BAND TUNER")).toBeInTheDocument();
+    expect(screen.getByText("Demo Walk")).toBeInTheDocument();
     expect(screen.getByLabelText("Mobile quick game dock")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getAllByText("Demo Signal").length).toBeGreaterThanOrEqual(1);

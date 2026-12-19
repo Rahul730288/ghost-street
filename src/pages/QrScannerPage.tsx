@@ -115,7 +115,7 @@ export function QrScannerPage() {
       });
       const svg = await QRCode.toString(res.payloadUrl, {
         type: "svg",
-        color: { dark: "#EDEAE0", light: "#0A0B0A" },
+        color: { dark: "#0C1A12", light: "#FFFFFF" },
         margin: 2,
       });
       setGeneratedQrSvg(svg);
@@ -129,8 +129,8 @@ export function QrScannerPage() {
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-8">
       <div className="space-y-2">
         <Badge variant="muted">Opaque Token Plaques</Badge>
-        <h1 className="font-editorial text-4xl">QR Scanner &amp; Plaque Generator</h1>
-        <p className="text-sm text-[#8E9289]">
+        <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink-primary)]">QR Scanner &amp; Plaque Generator</h1>
+        <p className="text-sm text-[var(--ink-secondary)]">
           Vanrah tags encode random hashed identifiers only—never raw GPS coordinates.
           Physical stickers require explicit permission from the property owner or civic authority.
         </p>
@@ -148,7 +148,7 @@ export function QrScannerPage() {
           <CardContent className="space-y-4">
             {cameraActive ? (
               <div className="space-y-3">
-                <video ref={videoRef} className="w-full rounded border border-[#262A27] bg-black" muted playsInline />
+                <video ref={videoRef} className="w-full rounded-2xl border border-[var(--border-soft)] bg-black" muted playsInline />
                 <canvas ref={canvasRef} className="hidden" />
                 <Button type="button" variant="destructive" onClick={stopCamera}>
                   <StopCircle className="h-4 w-4" />
@@ -167,10 +167,10 @@ export function QrScannerPage() {
                 e.preventDefault();
                 void resolvePayload(tokenInput);
               }}
-              className="space-y-2 pt-3 border-t border-[#262A27]"
+              className="space-y-2 pt-3 border-t border-[var(--border-soft)]"
             >
-              <label htmlFor="manual-qr" className="text-xs font-mono-tech text-[#8E9289]">
-                Manual Token / Test Demo Token: <code className="text-[#E5A93B]">gsqr_v1_demo_banyan_bench_token_001</code>
+              <label htmlFor="manual-qr" className="text-xs text-[var(--ink-secondary)]">
+                Manual Token / Test Demo Token: <code className="text-[#16A357] font-semibold">gsqr_v1_demo_banyan_bench_token_001</code>
               </label>
               <div className="flex gap-2">
                 <Input
@@ -183,8 +183,8 @@ export function QrScannerPage() {
               </div>
             </form>
 
-            {scanError && <p className="text-xs text-[#F28C82]">{scanError}</p>}
-            {scanSuccess && <p className="text-xs text-[#7FA650]">{scanSuccess}</p>}
+            {scanError && <p className="text-xs text-red-600">{scanError}</p>}
+            {scanSuccess && <p className="text-xs font-semibold text-[#16A357]">{scanSuccess}</p>}
           </CardContent>
         </Card>
 
@@ -198,11 +198,11 @@ export function QrScannerPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {!user ? (
-              <p className="text-xs text-[#8E9289]">Sign in as a capsule creator or admin to generate plaques.</p>
+              <p className="text-xs text-[var(--ink-secondary)]">Sign in as a creator or admin to generate plaques.</p>
             ) : (
               <form onSubmit={handleGenerateQr} className="space-y-3">
                 <div className="space-y-1">
-                  <label htmlFor="qr-cap-id" className="text-xs font-mono-tech text-[#B5B8AF]">
+                  <label htmlFor="qr-cap-id" className="text-xs font-semibold text-[var(--ink-primary)]">
                     Capsule ID
                   </label>
                   <Input
@@ -214,7 +214,7 @@ export function QrScannerPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="qr-label" className="text-xs font-mono-tech text-[#B5B8AF]">
+                  <label htmlFor="qr-label" className="text-xs font-semibold text-[var(--ink-primary)]">
                     Public Plaque Name
                   </label>
                   <Input
@@ -225,12 +225,12 @@ export function QrScannerPage() {
                     placeholder="e.g. Tea Stall Counter Plaque"
                   />
                 </div>
-                <label className="flex items-start gap-2 text-xs text-[#8E9289] cursor-pointer">
+                <label className="flex items-start gap-2 text-xs text-[var(--ink-secondary)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={authorityOk}
                     onChange={(e) => setAuthorityOk(e.target.checked)}
-                    className="mt-0.5 accent-[#7FA650]"
+                    className="mt-0.5 accent-[#16A357]"
                     required
                   />
                   <span>
@@ -240,7 +240,7 @@ export function QrScannerPage() {
                 </label>
 
                 {genError && (
-                  <div className="flex items-center gap-1.5 text-xs text-[#F28C82]">
+                  <div className="flex items-center gap-1.5 text-xs text-red-600">
                     <ShieldAlert className="h-3.5 w-3.5" />
                     <span>{genError}</span>
                   </div>
@@ -254,13 +254,13 @@ export function QrScannerPage() {
             )}
 
             {generatedQrSvg && (
-              <div className="space-y-2 border-t border-[#262A27] pt-4">
+              <div className="space-y-2 border-t border-[var(--border-soft)] pt-4">
                 <div
-                  className="mx-auto w-44 rounded border border-[#2D322E] p-2 bg-[#0A0B0A]"
+                  className="mx-auto w-44 rounded-2xl border border-[var(--border-soft)] p-2 bg-white"
                   dangerouslySetInnerHTML={{ __html: generatedQrSvg }}
                 />
                 {generatedUrl && (
-                  <p className="break-all text-[11px] font-mono-tech text-[#8E9289]">{generatedUrl}</p>
+                  <p className="break-all text-[11px] text-[var(--ink-secondary)]">{generatedUrl}</p>
                 )}
               </div>
             )}
