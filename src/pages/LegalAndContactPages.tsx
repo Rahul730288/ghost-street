@@ -9,13 +9,13 @@ import { Button } from "@/components/ui/button";
 
 export function PrivacyPolicyPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm text-[#B5B8AF] leading-relaxed">
+    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm text-[var(--ink-secondary)] leading-relaxed">
       <Badge variant="amber">Draft Compliance Document · Requires Qualified Legal Review</Badge>
-      <h1 className="font-editorial text-4xl text-[#EDEAE0]">Privacy Policy (India-First Draft)</h1>
-      <p className="text-xs font-mono-tech text-[#8E9289]">Last reviewed: December 18, 2026</p>
+      <h1 className="font-editorial text-4xl text-[var(--ink-primary)]">Privacy Policy (India-First Draft)</h1>
+      <p className="text-xs font-mono-tech text-[var(--ink-secondary)]">Last reviewed: December 18, 2026</p>
 
       <section className="space-y-2">
-        <h2 className="font-editorial text-2xl text-[#EDEAE0]">1. Purpose &amp; Minimal Collection (DPDP Act 2023)</h2>
+        <h2 className="font-editorial text-2xl text-[var(--ink-primary)]">1. Purpose &amp; Minimal Collection (DPDP Act 2023)</h2>
         <p>
           Vanrah processes only what is strictly necessary: your account email/display name,
           your voluntarily recorded or uploaded audio capsule, and server-side proximity checks when
@@ -25,7 +25,7 @@ export function PrivacyPolicyPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-editorial text-2xl text-[#EDEAE0]">2. Location &amp; Sensor Permissions</h2>
+        <h2 className="font-editorial text-2xl text-[var(--ink-primary)]">2. Location &amp; Sensor Permissions</h2>
         <p>
           Location checks occur only while the Radar or Capsule Placement screen is actively open and
           you have granted browser consent. Exact coordinates of capsules remain in a restricted
@@ -34,7 +34,7 @@ export function PrivacyPolicyPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-editorial text-2xl text-[#EDEAE0]">3. Adults Only (18+) &amp; Retention</h2>
+        <h2 className="font-editorial text-2xl text-[var(--ink-primary)]">3. Adults Only (18+) &amp; Retention</h2>
         <p>
           Vanrah is intended exclusively for users aged 18 and above. We do not knowingly
           collect personal data of minors. Long-term storage on zero-budget free hosting (Supabase
@@ -48,9 +48,9 @@ export function PrivacyPolicyPage() {
 
 export function TermsAndConditionsPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm text-[#B5B8AF] leading-relaxed">
+    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm text-[var(--ink-secondary)] leading-relaxed">
       <Badge variant="amber">Draft Legal Document · Requires Qualified Legal Review</Badge>
-      <h1 className="font-editorial text-4xl text-[#EDEAE0]">Terms and Conditions</h1>
+      <h1 className="font-editorial text-4xl text-[var(--ink-primary)]">Terms and Conditions</h1>
       <p>
         By accessing Vanrah, you agree to explore strictly in lawful public spaces without
         trespassing, obstructing traffic, or entering unsafe terrain—especially during weather or
@@ -75,7 +75,7 @@ export function CommunityGuidelinesPage() {
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-6">
       <Badge variant="rust">Safety &amp; Content Rules</Badge>
       <h1 className="font-editorial text-4xl">Community Guidelines &amp; Prohibited Content</h1>
-      <p className="text-sm text-[#B5B8AF] leading-relaxed">
+      <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
         Every capsule and community clue undergoes human moderation prior to publication. The
         following 15 categories are strictly prohibited and subject to removal, account ban, and
         lawful escalation where required under BNS 2023, POCSO 2012, and IT Rules 2021/2026:
@@ -83,11 +83,11 @@ export function CommunityGuidelinesPage() {
 
       <div className="grid gap-3 sm:grid-cols-2">
         {PROHIBITED_CATEGORIES.map((cat, idx) => (
-          <div key={cat.code} className="rounded-lg border border-[#262A27] bg-[#121413] p-4 text-xs flex gap-3">
-            <span className="font-mono-tech text-[#C85A32]">{String(idx + 1).padStart(2, "0")}</span>
+          <div key={cat.code} className="rounded-xl border border-[var(--border-soft)] bg-white p-4 text-xs flex gap-3">
+            <span className="font-mono-tech text-[var(--accent-coral)]">{String(idx + 1).padStart(2, "0")}</span>
             <div>
-              <p className="text-[#EDEAE0] font-medium">{cat.label}</p>
-              <p className="text-[11px] font-mono-tech text-[#8E9289] mt-0.5">
+              <p className="text-[var(--ink-primary)] font-medium">{cat.label}</p>
+              <p className="text-[11px] font-mono-tech text-[var(--ink-secondary)] mt-0.5">
                 Severity: {cat.severity.replace(/_/g, " ")}
               </p>
             </div>
@@ -124,7 +124,7 @@ export function ContactGrievancePage() {
       <div className="space-y-2">
         <Badge variant="acid">India IT Rules 2021 &amp; DPDP Act 2023</Badge>
         <h1 className="font-editorial text-4xl">Contact &amp; Grievance Redressal</h1>
-        <p className="text-sm text-[#8E9289]">
+        <p className="text-sm text-[var(--ink-secondary)]">
           Report data protection requests, takedown notices, copyright claims, or safety appeals to
           our designated Grievance Officer placeholder workflow.
         </p>
@@ -133,7 +133,7 @@ export function ContactGrievancePage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
-            <Scale className="h-4 w-4 text-[#E5A93B]" />
+            <Scale className="h-4 w-4 text-[#16A357]" />
             Designated Grievance Officer (Template Setup)
           </CardTitle>
           <CardDescription>
@@ -141,7 +141,7 @@ export function ContactGrievancePage() {
             public launch.
           </CardDescription>
         </CardHeader>
-        <CardContent className="text-xs font-mono-tech text-[#B5B8AF] space-y-1">
+        <CardContent className="text-xs font-mono-tech text-[var(--ink-secondary)] space-y-1">
           <p>Officer Role: Grievance &amp; Data Protection Officer (Vanrah MVP)</p>
           <p>Email: grievance@ghoststreet.example (Replace prior to live launch)</p>
           <p>Target Acknowledgment SLA: Within 24 hours · Resolution target: 15 days (IT Rules 2021)</p>
@@ -149,14 +149,14 @@ export function ContactGrievancePage() {
       </Card>
 
       {receipt ? (
-        <Card className="border-[#7FA650]">
+        <Card className="border-[#16A357]">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[#7FA650]" />
+              <ShieldCheck className="h-5 w-5 text-[#16A357]" />
               Grievance Recorded
             </CardTitle>
             <CardDescription>
-              Reference ID: <code className="font-mono-tech text-[#EDEAE0]">{receipt.id}</code> · Logged{" "}
+              Reference ID: <code className="font-mono-tech text-[var(--ink-primary)]">{receipt.id}</code> · Logged{" "}
               {new Date(receipt.createdAt).toLocaleString()}
             </CardDescription>
           </CardHeader>
@@ -168,16 +168,16 @@ export function ContactGrievancePage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1">
-                  <label htmlFor="grv-email" className="text-xs font-mono-tech text-[#B5B8AF]">Your Email</label>
+                  <label htmlFor="grv-email" className="text-xs font-mono-tech text-[var(--ink-secondary)]">Your Email</label>
                   <Input id="grv-email" type="email" required value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor="grv-cat" className="text-xs font-mono-tech text-[#B5B8AF]">Category</label>
+                  <label htmlFor="grv-cat" className="text-xs font-mono-tech text-[var(--ink-secondary)]">Category</label>
                   <select
                     id="grv-cat"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="h-10 w-full rounded-md border border-[#2D322E] bg-[#0A0B0A] px-3 text-sm text-[#EDEAE0]"
+                    className="h-10 w-full rounded-xl border border-[var(--border-soft)] bg-white px-3 text-sm text-[var(--ink-primary)]"
                   >
                     <option value="dpdp_data_rights">DPDP Data Access / Erasure</option>
                     <option value="takedown_safety">Urgent Safety / Privacy Takedown</option>
@@ -187,15 +187,15 @@ export function ContactGrievancePage() {
                 </div>
               </div>
               <div className="space-y-1">
-                <label htmlFor="grv-subj" className="text-xs font-mono-tech text-[#B5B8AF]">Subject</label>
+                <label htmlFor="grv-subj" className="text-xs font-mono-tech text-[var(--ink-secondary)]">Subject</label>
                 <Input id="grv-subj" required minLength={4} value={subject} onChange={(e) => setSubject(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <label htmlFor="grv-msg" className="text-xs font-mono-tech text-[#B5B8AF]">Details</label>
+                <label htmlFor="grv-msg" className="text-xs font-mono-tech text-[var(--ink-secondary)]">Details</label>
                 <Textarea id="grv-msg" required minLength={10} value={message} onChange={(e) => setMessage(e.target.value)} />
               </div>
               {error && (
-                <div className="flex items-center gap-1.5 text-xs text-[#F28C82]">
+                <div className="flex items-center gap-1.5 text-xs text-[var(--accent-coral)]">
                   <AlertCircle className="h-3.5 w-3.5" /> {error}
                 </div>
               )}

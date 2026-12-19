@@ -29,7 +29,7 @@ export function NearbyEchoesPage() {
           accuracyMeters: 15,
           demoMode: true,
         });
-        if (res.signals?.length) {
+        if (Array.isArray(res.signals)) {
           setRawSignals(res.signals);
           setUsingLocalFallback(false);
         }
@@ -47,7 +47,10 @@ export function NearbyEchoesPage() {
                   accuracyMeters: pos.coords.accuracy,
                   demoMode: false,
                 });
-                if (res.signals) setRawSignals(res.signals);
+                if (Array.isArray(res.signals)) {
+                  setRawSignals(res.signals);
+                  setUsingLocalFallback(false);
+                }
                 resolve();
               } catch (e) {
                 reject(e);
@@ -139,6 +142,42 @@ export function NearbyEchoesPage() {
 
       {loading ? (
         <p className="text-xs font-semibold text-[#16A357]">Scanning nearby frequencies...</p>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-3xl vanrah-card p-6 text-center space-y-3">
+          <p className="text-sm font-semibold text-[var(--ink-primary)]">
+            {!demoMode && signals.length === 0
+              ? "No real vems found around your current street yet."
+              : "No vems match your current filters."}
+          </p>
+          <p className="text-xs text-[var(--ink-secondary)]">
+            {!demoMode && signals.length === 0
+              ? "Leave the first approved voice drop near this spot or switch back to Demo Feed to explore sample vems."
+              : "Reset your category or unlock-rule filter to see nearby vems again."}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2 pt-1">
+            {!demoMode && signals.length === 0 ? (
+              <>
+                <Link to="/create">
+                  <Button size="sm">Drop the First Vem</Button>
+                </Link>
+                <Button size="sm" variant="outline" onClick={() => void scanNearby(true)}>
+                  Switch to Demo Feed
+                </Button>
+              </>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setCategoryFilter("all");
+                  setUnlockFilter("all");
+                }}
+              >
+                Reset Filters
+              </Button>
+            )}
+          </div>
+        </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {filtered.map((item) => (

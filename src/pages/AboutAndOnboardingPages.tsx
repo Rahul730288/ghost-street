@@ -21,7 +21,7 @@ export function AboutPage() {
           <CardHeader>
             <CardTitle>Why an Invisible Radar?</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-[#8E9289] space-y-2 leading-relaxed">
+          <CardContent className="text-sm text-[var(--ink-secondary)] space-y-2 leading-relaxed">
             <p>
               Traditional pin maps turn discovery into clicking dots on a screen. Our radar provides
               only coarse compass sector and distance warmth until you step within 25 metres.
@@ -37,7 +37,7 @@ export function AboutPage() {
           <CardHeader>
             <CardTitle>Curated Launch Zone Strategy</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-[#8E9289] space-y-2 leading-relaxed">
+          <CardContent className="text-sm text-[var(--ink-secondary)] space-y-2 leading-relaxed">
             <p>
               Rather than launching empty worldwide, Vanrah starts with a curated Indian
               pedestrian launch zone alongside a clearly labelled Demo Mode simulation field so
@@ -51,9 +51,9 @@ export function AboutPage() {
         </Card>
       </div>
 
-      <Card className="border-[#E5A93B]/35 bg-[#121413]">
+      <Card className="border-[#16A357]/35 bg-[var(--bg-subtle)]">
         <CardHeader>
-          <div className="flex items-center gap-2 text-[#E5A93B]">
+          <div className="flex items-center gap-2 text-[#16A357]">
             <AlertTriangle className="h-4 w-4" />
             <CardTitle className="text-lg">Honest Free-Tier Storage & Availability Notice</CardTitle>
           </div>
@@ -80,7 +80,7 @@ export function OnboardingPage() {
       <div className="space-y-3">
         <Badge variant="acid">First-Time Explorer Briefing</Badge>
         <h1 className="font-editorial text-4xl">How permissions & launch zones work.</h1>
-        <p className="text-sm text-[#B5B8AF] leading-relaxed">
+        <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
           Vanrah never asks for device permissions silently or tracks you in the background.
           Here is every sensor we may request and why.
         </p>
@@ -108,26 +108,26 @@ export function OnboardingPage() {
           return (
             <Card key={item.title}>
               <CardHeader>
-                <Icon className="h-5 w-5 text-[#C85A32] mb-1" />
+                <Icon className="h-5 w-5 text-[var(--accent-coral)] mb-1" />
                 <CardTitle className="text-lg">{item.title}</CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-[#8E9289] leading-relaxed">{item.why}</CardContent>
+              <CardContent className="text-xs text-[var(--ink-secondary)] leading-relaxed">{item.why}</CardContent>
             </Card>
           );
         })}
       </div>
 
-      <Card className="border-[#C85A32]/40">
+      <Card className="border-[var(--accent-coral)]/40">
         <CardHeader>
-          <div className="flex items-center gap-2 text-[#F08C67]">
+          <div className="flex items-center gap-2 text-[var(--accent-coral)]">
             <ShieldAlert className="h-4 w-4" />
             <CardTitle className="text-lg">Launch Zone & Street Safety Rules</CardTitle>
           </div>
         </CardHeader>
-        <CardContent className="text-sm text-[#8E9289] space-y-2 leading-relaxed">
+        <CardContent className="text-sm text-[var(--ink-secondary)] space-y-2 leading-relaxed">
           <p>
             • Live public capsules are concentrated in our initial launch zone. If none are near you
-            yet, turn on <strong className="text-[#EDEAE0]">Demo Mode</strong> on the Radar to walk
+            yet, turn on <strong className="text-[var(--ink-primary)]">Demo Mode</strong> on the Radar to walk
             around clearly labelled fictional echoes.
           </p>
           <p>

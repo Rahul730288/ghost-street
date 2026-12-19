@@ -23,8 +23,8 @@ export function UserProfilePage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-14 text-center space-y-4">
-        <h1 className="font-editorial text-3xl">Explorer Profile</h1>
-        <p className="text-sm text-[#8E9289]">Sign in to manage your capsules, discoveries, and privacy settings.</p>
+        <h1 className="font-editorial text-3xl text-[var(--ink-primary)]">Explorer Profile</h1>
+        <p className="text-sm text-[var(--ink-secondary)]">Sign in to manage your capsules, discoveries, and privacy settings.</p>
         <Link to="/login"><Button>Log In</Button></Link>
       </div>
     );
@@ -43,7 +43,7 @@ export function UserProfilePage() {
         <div className="space-y-1">
           <Badge variant="acid">Role: {user.role}</Badge>
           <h1 className="font-editorial text-4xl">{user.displayName}</h1>
-          <p className="text-xs font-mono-tech text-[#8E9289]">
+          <p className="text-xs font-mono-tech text-[var(--ink-secondary)]">
             Account status: {user.accountStatus} · Joined {new Date(user.createdAt).toLocaleDateString()}
           </p>
         </div>
@@ -57,17 +57,17 @@ export function UserProfilePage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><User className="h-4 w-4 text-[#E5A93B]" /> Identity Settings</CardTitle>
+          <CardTitle className="flex items-center gap-2"><User className="h-4 w-4 text-[#16A357]" /> Identity Settings</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={saveDisplayName} className="flex flex-wrap gap-3 items-end">
             <div className="flex-1 min-w-[220px] space-y-1">
-              <label htmlFor="prof-name" className="text-xs font-mono-tech text-[#B5B8AF]">Display Name</label>
+              <label htmlFor="prof-name" className="text-xs font-mono-tech text-[var(--ink-secondary)]">Display Name</label>
               <Input id="prof-name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} minLength={2} maxLength={60} required />
             </div>
             <Button type="submit">Save Name</Button>
           </form>
-          {savedMsg && <p className="mt-2 text-xs text-[#7FA650]">{savedMsg}</p>}
+          {savedMsg && <p className="mt-2 text-xs text-[#16A357]">{savedMsg}</p>}
         </CardContent>
       </Card>
     </div>
@@ -93,7 +93,7 @@ export function MyCreatedCapsulesPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-14 text-center space-y-4">
-        <p className="text-sm text-[#8E9289]">Log in to view your created capsules and download backups.</p>
+        <p className="text-sm text-[var(--ink-secondary)]">Log in to view your created capsules and download backups.</p>
         <Link to="/login"><Button>Log In</Button></Link>
       </div>
     );
@@ -132,18 +132,18 @@ export function MyCreatedCapsulesPage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="font-editorial text-4xl">My Created Capsules</h1>
-          <p className="text-xs text-[#8E9289] mt-1">
+          <p className="text-xs text-[var(--ink-secondary)] mt-1">
             Track moderation review status, download personal backups, or appeal a rejection.
           </p>
         </div>
         <Link to="/create"><Button>Create New Capsule</Button></Link>
       </div>
 
-      {msg && <p className="text-xs text-[#7FA650]">{msg}</p>}
+      {msg && <p className="text-xs text-[#16A357]">{msg}</p>}
 
       {capsules.length === 0 ? (
         <Card>
-          <CardContent className="py-10 text-center text-sm text-[#8E9289]">
+          <CardContent className="py-10 text-center text-sm text-[var(--ink-secondary)]">
             You have not created any voice capsules yet.
           </CardContent>
         </Card>
@@ -241,7 +241,7 @@ export function MyDiscoveredCapsulesPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-14 text-center space-y-4">
-        <p className="text-sm text-[#8E9289]">Log in to keep a history of echoes you discovered on the street.</p>
+        <p className="text-sm text-[var(--ink-secondary)]">Log in to keep a history of echoes you discovered on the street.</p>
         <Link to="/login"><Button>Log In</Button></Link>
       </div>
     );
@@ -251,15 +251,15 @@ export function MyDiscoveredCapsulesPage() {
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 space-y-6">
       <div>
         <h1 className="font-editorial text-4xl">My Discovered Capsules</h1>
-        <p className="text-xs text-[#8E9289] mt-1">
+        <p className="text-xs text-[var(--ink-secondary)] mt-1">
           Once a capsule legitimately unlocks for your account, its unlocked state stays preserved here.
         </p>
       </div>
 
       {items.length === 0 ? (
         <Card>
-          <CardContent className="py-10 text-center text-sm text-[#8E9289]">
-            No discoveries recorded yet. Walk with the <Link to="/radar" className="text-[#E5A93B] underline">Ghost Radar</Link> to find echoes within 25m.
+          <CardContent className="py-10 text-center text-sm text-[var(--ink-secondary)]">
+            No discoveries recorded yet. Walk with the <Link to="/radar" className="text-[#16A357] underline">Ghost Radar</Link> to find echoes within 25m.
           </CardContent>
         </Card>
       ) : (
@@ -271,14 +271,14 @@ export function MyDiscoveredCapsulesPage() {
                   <Badge variant={discovery.unlockedAt ? "acid" : "amber"}>
                     {discovery.unlockedAt ? "Unlocked Echo" : "Discovered · Sealed"}
                   </Badge>
-                  <span className="text-[11px] font-mono-tech text-[#8E9289]">
+                  <span className="text-[11px] font-mono-tech text-[var(--ink-secondary)]">
                     {new Date(discovery.discoveredAt).toLocaleDateString()}
                   </span>
                 </div>
                 <CardTitle className="pt-2">{capsule.title}</CardTitle>
               </CardHeader>
               <CardContent className="flex items-center justify-between text-xs">
-                <span className="text-[#8E9289]">{capsule.locationLabelCoarse}</span>
+                <span className="text-[var(--ink-secondary)]">{capsule.locationLabelCoarse}</span>
                 <Link to={discovery.unlockedAt ? `/player/${capsule.id}` : `/discover/${capsule.id}`}>
                   <Button size="sm" variant={discovery.unlockedAt ? "acid" : "outline"}>
                     {discovery.unlockedAt ? "Play Echo" : "Check Seal"}
@@ -300,7 +300,7 @@ export function PrivacySettingsPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-14 text-center space-y-4">
-        <p className="text-sm text-[#8E9289]">Sign in to manage DPDP privacy preferences and export your data.</p>
+        <p className="text-sm text-[var(--ink-secondary)]">Sign in to manage DPDP privacy preferences and export your data.</p>
         <Link to="/login"><Button>Log In</Button></Link>
       </div>
     );
@@ -331,12 +331,12 @@ export function PrivacySettingsPage() {
       </div>
 
       <Card>
-        <CardHeader><CardTitle className="flex items-center gap-2"><Shield className="h-4 w-4 text-[#7FA650]" /> Granular Consent Toggles</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Shield className="h-4 w-4 text-[#16A357]" /> Granular Consent Toggles</CardTitle></CardHeader>
         <CardContent className="space-y-4 text-sm">
           <div className="flex items-start justify-between gap-4">
             <label htmlFor="pref-weather" className="cursor-pointer">
-              <strong className="block text-[#EDEAE0]">Allow Weather Observation Lookup</strong>
-              <span className="text-xs text-[#8E9289]">Permits server-side weather lookup when checking rain/fog capsules.</span>
+              <strong className="block text-[var(--ink-primary)]">Allow Weather Observation Lookup</strong>
+              <span className="text-xs text-[var(--ink-secondary)]">Permits server-side weather lookup when checking rain/fog capsules.</span>
             </label>
             <Switch
               id="pref-weather"
@@ -347,8 +347,8 @@ export function PrivacySettingsPage() {
 
           <div className="flex items-start justify-between gap-4">
             <label htmlFor="pref-loc" className="cursor-pointer">
-              <strong className="block text-[#EDEAE0]">Radar Location Consent Record</strong>
-              <span className="text-xs text-[#8E9289]">Records your consent preference; browser permission is still verified separately.</span>
+              <strong className="block text-[var(--ink-primary)]">Radar Location Consent Record</strong>
+              <span className="text-xs text-[var(--ink-secondary)]">Records your consent preference; browser permission is still verified separately.</span>
             </label>
             <Switch
               id="pref-loc"
@@ -369,13 +369,13 @@ export function PrivacySettingsPage() {
             <Download className="h-4 w-4" />
             Export My Data (JSON)
           </Button>
-          {exportMsg && <p className="text-xs text-[#7FA650] flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> {exportMsg}</p>}
+          {exportMsg && <p className="text-xs text-[#16A357] flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> {exportMsg}</p>}
         </CardContent>
       </Card>
 
-      <Card className="border-[#B3392B]/40">
+      <Card className="border-[var(--accent-coral)]/40">
         <CardHeader>
-          <CardTitle className="text-[#F28C82]">Account Erasure</CardTitle>
+          <CardTitle className="text-[var(--accent-coral)]">Account Erasure</CardTitle>
           <CardDescription>Permanently erase your personal account and non-quarantined capsules.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -397,7 +397,7 @@ export function DeleteAccountPage() {
   if (!user) {
     return (
       <div className="mx-auto max-w-xl px-4 py-14 text-center space-y-4">
-        <p className="text-sm text-[#8E9289]">Log in first to request account deletion.</p>
+        <p className="text-sm text-[var(--ink-secondary)]">Log in first to request account deletion.</p>
         <Link to="/login"><Button>Log In</Button></Link>
       </div>
     );
@@ -417,7 +417,7 @@ export function DeleteAccountPage() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-12 space-y-6">
-      <Card className="border-[#B3392B]/60">
+      <Card className="border-[var(--accent-coral)]/50">
         <CardHeader>
           <Badge variant="danger" className="w-fit mb-2">Irreversible Action</Badge>
           <CardTitle className="text-3xl">Delete Ghost Street Account</CardTitle>
@@ -429,8 +429,8 @@ export function DeleteAccountPage() {
         <CardContent>
           <form onSubmit={handleDelete} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="del-phrase" className="text-xs font-mono-tech text-[#B5B8AF]">
-                Type <code className="text-[#E5A93B]">DELETE MY GHOST STREET ACCOUNT</code> to confirm:
+              <label htmlFor="del-phrase" className="text-xs font-mono-tech text-[var(--ink-secondary)]">
+                Type <code className="text-[var(--accent-coral)] font-semibold">DELETE MY GHOST STREET ACCOUNT</code> to confirm:
               </label>
               <Input
                 id="del-phrase"
@@ -440,7 +440,7 @@ export function DeleteAccountPage() {
                 placeholder="DELETE MY GHOST STREET ACCOUNT"
               />
             </div>
-            {error && <p className="text-xs text-[#F28C82]">{error}</p>}
+            {error && <p className="text-xs text-[var(--accent-coral)]">{error}</p>}
             <Button type="submit" variant="destructive" className="w-full">
               <Lock className="h-4 w-4" />
               Permanently Delete My Account

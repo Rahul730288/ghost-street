@@ -119,13 +119,13 @@ export function LoginPage() {
             </div>
 
             {showAdminBootstrap && (
-              <div className="space-y-3 rounded border border-[#E5A93B]/40 bg-[#E5A93B]/10 p-3">
-                <p className="text-xs text-[#E5A93B]">
+              <div className="space-y-3 rounded-2xl border border-[#16A357]/30 bg-[var(--bg-subtle)] p-3">
+                <p className="text-xs text-[var(--ink-primary)]">
                   Initial Admin Claim: paste the one-time token printed in your local server terminal
-                  or set via <code className="font-mono-tech">GHOST_ADMIN_BOOTSTRAP_TOKEN</code>.
+                  or set via <code className="font-mono-tech font-bold">GHOST_ADMIN_BOOTSTRAP_TOKEN</code>.
                 </p>
                 <div className="space-y-1.5">
-                  <label htmlFor="admin-name" className="text-xs font-mono-tech text-[#EDEAE0]">
+                  <label htmlFor="admin-name" className="text-xs font-semibold text-[var(--ink-secondary)]">
                     Display Name
                   </label>
                   <Input
@@ -136,7 +136,7 @@ export function LoginPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor="admin-token" className="text-xs font-mono-tech text-[#EDEAE0]">
+                  <label htmlFor="admin-token" className="text-xs font-semibold text-[var(--ink-secondary)]">
                     Bootstrap Token
                   </label>
                   <Input
@@ -257,7 +257,7 @@ export function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="reg-name" className="text-xs font-mono-tech text-[#B5B8AF]">
+              <label htmlFor="reg-name" className="text-xs font-semibold text-[var(--ink-secondary)]">
                 Display Name (Public Pseudonym)
               </label>
               <Input
@@ -272,7 +272,7 @@ export function RegisterPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="reg-email" className="text-xs font-mono-tech text-[#B5B8AF]">
+              <label htmlFor="reg-email" className="text-xs font-semibold text-[var(--ink-secondary)]">
                 Email Address (Private)
               </label>
               <Input
@@ -286,7 +286,7 @@ export function RegisterPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="reg-pw" className="text-xs font-mono-tech text-[#B5B8AF]">
+              <label htmlFor="reg-pw" className="text-xs font-semibold text-[var(--ink-secondary)]">
                 Password (Min 8 characters)
               </label>
               <Input
@@ -300,29 +300,29 @@ export function RegisterPage() {
               />
             </div>
 
-            <label className="flex items-start gap-2.5 text-xs text-[#B5B8AF] cursor-pointer">
+            <label className="flex items-start gap-2.5 text-xs text-[var(--ink-secondary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={adultConfirmed}
                 onChange={(e) => setAdultConfirmed(e.target.checked)}
-                className="mt-0.5 accent-[#C85A32]"
+                className="mt-0.5 accent-[#16A357]"
                 required
               />
               <span>
-                I confirm I am at least <strong className="text-[#EDEAE0]">18 years old</strong> and
+                I confirm I am at least <strong className="text-[var(--ink-primary)]">18 years old</strong> and
                 agree to the draft{" "}
-                <Link to="/legal/terms" className="text-[#E5A93B] underline">Terms</Link>,{" "}
-                <Link to="/legal/privacy" className="text-[#E5A93B] underline">Privacy Policy</Link>, and{" "}
-                <Link to="/legal/guidelines" className="text-[#E5A93B] underline">Community Guidelines</Link>.
+                <Link to="/legal/terms" className="font-semibold text-[var(--accent-coral)] underline">Terms</Link>,{" "}
+                <Link to="/legal/privacy" className="font-semibold text-[var(--accent-coral)] underline">Privacy Policy</Link>, and{" "}
+                <Link to="/legal/guidelines" className="font-semibold text-[var(--accent-coral)] underline">Community Guidelines</Link>.
               </span>
             </label>
 
-            <label className="flex items-start gap-2.5 text-xs text-[#8E9289] cursor-pointer">
+            <label className="flex items-start gap-2.5 text-xs text-[var(--ink-secondary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={audioConsentDefault}
                 onChange={(e) => setAudioConsentDefault(e.target.checked)}
-                className="mt-0.5 accent-[#7FA650]"
+                className="mt-0.5 accent-[#16A357]"
               />
               <span>
                 I understand I may only upload original voice recordings or fully licensed/consented

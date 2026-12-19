@@ -53,7 +53,7 @@ export function CommunityHintsPage() {
       <div className="space-y-2">
         <Badge variant="amber">Moderated Clues</Badge>
         <h1 className="font-editorial text-4xl">Community Hints</h1>
-        <p className="text-sm text-[#8E9289]">
+        <p className="text-sm text-[var(--ink-secondary)]">
           Atmospheric clues left by explorers—never private addresses or restricted locations. All
           new clues are held for moderation review before appearing here.
         </p>
@@ -69,7 +69,7 @@ export function CommunityHintsPage() {
                 </Badge>
                 <Link
                   to={`/report/${h.capsuleId}`}
-                  className="text-xs text-[#8E9289] hover:text-[#F28C82] inline-flex items-center gap-1"
+                  className="text-xs text-[var(--ink-secondary)] hover:text-[var(--accent-coral)] inline-flex items-center gap-1"
                 >
                   <Flag className="h-3 w-3" /> Report
                 </Link>
@@ -78,10 +78,10 @@ export function CommunityHintsPage() {
               <CardDescription>{h.locationLabelCoarse}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="font-editorial italic text-base text-[#EDEAE0]">“{h.hintText}”</p>
+              <p className="font-editorial italic text-base text-[var(--ink-primary)]">“{h.hintText}”</p>
               <Link
                 to={`/discover/${h.capsuleId}`}
-                className="inline-flex items-center gap-1 text-xs text-[#E5A93B] hover:underline"
+                className="inline-flex items-center gap-1 text-xs text-[#16A357] hover:underline"
               >
                 <MessageSquareQuote className="h-3.5 w-3.5" />
                 Inspect Capsule →
@@ -100,13 +100,13 @@ export function CommunityHintsPage() {
         </CardHeader>
         <CardContent>
           {!user ? (
-            <Link to="/login" className="text-sm text-[#E5A93B] underline">
+            <Link to="/login" className="text-sm text-[#16A357] underline">
               Sign in to leave a clue →
             </Link>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3">
               <div className="space-y-1">
-                <label htmlFor="hint-cap-id" className="text-xs font-mono-tech text-[#B5B8AF]">
+                <label htmlFor="hint-cap-id" className="text-xs font-mono-tech text-[var(--ink-secondary)]">
                   Capsule ID
                 </label>
                 <Input
@@ -118,7 +118,7 @@ export function CommunityHintsPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="hint-body" className="text-xs font-mono-tech text-[#B5B8AF]">
+                <label htmlFor="hint-body" className="text-xs font-mono-tech text-[var(--ink-secondary)]">
                   Clue Text (4–180 characters)
                 </label>
                 <Textarea
@@ -131,8 +131,8 @@ export function CommunityHintsPage() {
                   placeholder="The old bench remembers something."
                 />
               </div>
-              {error && <p className="text-xs text-[#F28C82]">{error}</p>}
-              {feedback && <p className="text-xs text-[#7FA650]">{feedback}</p>}
+              {error && <p className="text-xs text-[var(--accent-coral)]">{error}</p>}
+              {feedback && <p className="text-xs text-[#16A357]">{feedback}</p>}
               <Button type="submit">
                 <PlusCircle className="h-4 w-4" />
                 Submit Clue for Review
@@ -179,7 +179,7 @@ export function GhostRadarSharingPage() {
         <div>
           <Badge variant="rust" className="mb-2">Shareable Mystery Card</Badge>
           <h1 className="font-editorial text-4xl">Ghost Radar Sharing</h1>
-          <p className="text-xs text-[#8E9289] mt-1">
+          <p className="text-xs text-[var(--ink-secondary)] mt-1">
             Invite friends to explore without exposing coordinates, emails, or private details.
           </p>
         </div>

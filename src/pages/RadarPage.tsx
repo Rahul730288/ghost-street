@@ -55,7 +55,7 @@ export function RadarPage() {
           accuracyMeters: acc,
           demoMode: isDemo,
         });
-        if (res.signals && res.signals.length > 0) {
+        if (Array.isArray(res.signals)) {
           setRawSignals(res.signals);
           setUsingLocalFallback(false);
         }
@@ -324,9 +324,35 @@ export function RadarPage() {
           <div className="rounded-3xl vanrah-card p-4 space-y-2 max-h-[340px] overflow-y-auto">
             <div className="flex items-center justify-between px-1 text-xs font-semibold text-[var(--ink-secondary)]">
               <span>Nearby Vems ({signals.length})</span>
-              <span>Tap one to select</span>
+              <span>{signals.length > 0 ? "Tap one to select" : "None within 2.5km"}</span>
             </div>
-            {signals.map((sig) => (
+            {signals.length === 0 ? (
+              <div className="rounded-2xl bg-[var(--bg-subtle)] p-5 text-center space-y-3">
+                <p className="font-display text-base font-bold text-[var(--ink-primary)]">
+                  No real vems nearby yet
+                </p>
+                <p className="text-xs text-[var(--ink-secondary)]">
+                  You&apos;re in an unexplored spot! Leave the first voice here or try Demo Mode indoors.
+                </p>
+                <div className="flex flex-wrap justify-center gap-2 pt-1">
+                  <Link to="/create">
+                    <Button type="button" size="sm" variant="acid">Drop the First Vem</Button>
+                  </Link>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      stopLiveWatch();
+                      setDemoMode(true);
+                    }}
+                  >
+                    Switch to Demo
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              signals.map((sig) => (
               <button
                 key={sig.id}
                 type="button"
@@ -356,7 +382,8 @@ export function RadarPage() {
                   </span>
                 </div>
               </button>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>

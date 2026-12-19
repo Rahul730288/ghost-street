@@ -49,15 +49,15 @@ export function ReportContentPage() {
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6 space-y-6">
       <div className="space-y-2">
         <Badge variant="danger">Safety &amp; Takedown Intake</Badge>
-        <h1 className="font-editorial text-4xl">Report Content or User</h1>
-        <p className="text-sm text-[#8E9289]">
+        <h1 className="font-editorial text-4xl text-[var(--ink-primary)]">Report Content or User</h1>
+        <p className="text-sm text-[var(--ink-secondary)]">
           Severe safety reports (CSAM, threats of violence, self-harm, terrorism) immediately hide
           reported content from public discovery while escalating to administrators.
         </p>
       </div>
 
       {result ? (
-        <Card className="border-[#7FA650]">
+        <Card className="border-[#16A357]">
           <CardHeader>
             <CardTitle>Report Logged</CardTitle>
             <CardDescription>
@@ -72,7 +72,7 @@ export function ReportContentPage() {
           <CardContent className="pt-6">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1">
-                <label htmlFor="rep-cap" className="text-xs font-mono-tech text-[#B5B8AF]">
+                <label htmlFor="rep-cap" className="text-xs font-mono-tech text-[var(--ink-secondary)]">
                   Capsule ID (Optional if general report)
                 </label>
                 <Input
@@ -84,14 +84,14 @@ export function ReportContentPage() {
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="rep-cat" className="text-xs font-mono-tech text-[#B5B8AF]">
+                <label htmlFor="rep-cat" className="text-xs font-mono-tech text-[var(--ink-secondary)]">
                   Prohibited Content Category
                 </label>
                 <select
                   id="rep-cat"
                   value={categoryCode}
                   onChange={(e) => setCategoryCode(e.target.value)}
-                  className="h-10 w-full rounded-md border border-[#2D322E] bg-[#0A0B0A] px-3 text-sm text-[#EDEAE0]"
+                  className="h-10 w-full rounded-xl border border-[var(--border-soft)] bg-white px-3 text-sm text-[var(--ink-primary)]"
                 >
                   {PROHIBITED_CATEGORIES.map((c) => (
                     <option key={c.code} value={c.code}>
@@ -102,7 +102,7 @@ export function ReportContentPage() {
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="rep-desc" className="text-xs font-mono-tech text-[#B5B8AF]">
+                <label htmlFor="rep-desc" className="text-xs font-mono-tech text-[var(--ink-secondary)]">
                   Details
                 </label>
                 <Textarea
@@ -115,7 +115,7 @@ export function ReportContentPage() {
                 />
               </div>
 
-              {error && <p className="text-xs text-[#F28C82]">{error}</p>}
+              {error && <p className="text-xs text-[var(--accent-coral)]">{error}</p>}
 
               <Button type="submit" variant="destructive">
                 <Flag className="h-4 w-4" />
@@ -159,9 +159,9 @@ export function ModerationDashboardPage() {
   if (!user || (user.role !== "admin" && user.role !== "moderator")) {
     return (
       <div className="mx-auto max-w-xl px-4 py-14 text-center space-y-3">
-        <ShieldAlert className="h-8 w-8 text-[#F28C82] mx-auto" />
-        <h1 className="font-editorial text-3xl">Moderator Access Restricted</h1>
-        <p className="text-sm text-[#8E9289]">Only authorized moderators and administrators can review pending audio submissions.</p>
+        <ShieldAlert className="h-8 w-8 text-[var(--accent-coral)] mx-auto" />
+        <h1 className="font-editorial text-3xl text-[var(--ink-primary)]">Moderator Access Restricted</h1>
+        <p className="text-sm text-[var(--ink-secondary)]">Only authorized moderators and administrators can review pending audio submissions.</p>
       </div>
     );
   }
@@ -182,41 +182,41 @@ export function ModerationDashboardPage() {
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-8">
       <div className="space-y-2">
         <Badge variant="rust">Moderator Control Room</Badge>
-        <h1 className="font-editorial text-4xl">Moderation Queue &amp; Safety Triage</h1>
-        <p className="text-xs text-[#8E9289]">
+        <h1 className="font-editorial text-4xl text-[var(--ink-primary)]">Moderation Queue &amp; Safety Triage</h1>
+        <p className="text-xs text-[var(--ink-secondary)]">
           Human sign-off required before any audio capsule becomes discoverable. Local transcription
           (such as optional MIT-licensed <code className="font-mono-tech">whisper.cpp</code>) is an
           advisory aid only—never an automatic approval gate.
         </p>
       </div>
 
-      {error && <p className="text-xs text-[#F28C82]">{error}</p>}
+      {error && <p className="text-xs text-[var(--accent-coral)]">{error}</p>}
 
       {queue && (
         <div className="space-y-8">
           <section className="space-y-3">
-            <h2 className="text-xs font-mono-tech uppercase tracking-wider text-[#E5A93B]">
+            <h2 className="text-xs font-mono-tech uppercase tracking-wider text-[#16A357]">
               Pending Audio Capsules ({queue.pendingCapsules.length})
             </h2>
             {queue.pendingCapsules.length === 0 ? (
-              <Card><CardContent className="py-6 text-xs text-[#8E9289]">Queue clear. No pending audio capsules.</CardContent></Card>
+              <Card><CardContent className="py-6 text-xs text-[var(--ink-secondary)]">Queue clear. No pending audio capsules.</CardContent></Card>
             ) : (
               queue.pendingCapsules.map((cap) => {
                 const id = String(cap.id);
                 const flags = (cap.intakeFlags as string[] | undefined) || [];
                 return (
-                  <Card key={id} className="border-[#E5A93B]/35">
+                  <Card key={id} className="border-[#16A357]/35">
                     <CardHeader>
                       <div className="flex flex-wrap justify-between gap-2">
                         <Badge variant="amber">{String(cap.moderationStatus)}</Badge>
-                        <span className="text-xs font-mono-tech text-[#8E9289]">{id}</span>
+                        <span className="text-xs font-mono-tech text-[var(--ink-secondary)]">{id}</span>
                       </div>
                       <CardTitle className="pt-1">{String(cap.title)}</CardTitle>
                       <CardDescription>{String(cap.description)}</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-3 text-xs">
                       {flags.length > 0 && (
-                        <div className="rounded border border-[#C85A32]/50 bg-[#C85A32]/15 p-2 text-[#F4B49D]">
+                        <div className="rounded-xl border border-[var(--accent-coral)]/40 bg-[#FFE4E6] p-2 text-[var(--accent-coral)]">
                           Automated Intake Flags: {flags.join(" · ")}
                         </div>
                       )}
@@ -260,7 +260,7 @@ export function ModerationDashboardPage() {
               <CardHeader><CardTitle className="text-lg">Pending Hints ({queue.pendingHints.length})</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-xs">
                 {queue.pendingHints.map((h) => (
-                  <div key={h.id} className="rounded border border-[#262A27] p-3 space-y-2">
+                  <div key={h.id} className="rounded-xl border border-[var(--border-soft)] bg-white p-3 space-y-2">
                     <p className="italic">“{h.hintText}”</p>
                     <div className="flex gap-2">
                       <Button size="sm" variant="acid" onClick={() => void ghostApi.moderateHint(h.id, "approved").then(loadQueue)}>Approve</Button>
@@ -275,12 +275,12 @@ export function ModerationDashboardPage() {
               <CardHeader><CardTitle className="text-lg">Recent Reports ({queue.reports.length})</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-xs">
                 {queue.reports.map((r) => (
-                  <div key={r.id} className="rounded border border-[#262A27] p-3 space-y-1">
+                  <div key={r.id} className="rounded-xl border border-[var(--border-soft)] bg-white p-3 space-y-1">
                     <div className="flex justify-between">
                       <Badge variant={r.status === "urgent_quarantine" ? "danger" : "muted"}>{r.status}</Badge>
-                      <span className="font-mono-tech text-[#8E9289]">{r.categoryCode}</span>
+                      <span className="font-mono-tech text-[var(--ink-secondary)]">{r.categoryCode}</span>
                     </div>
-                    <p className="text-[#EDEAE0]">{r.description}</p>
+                    <p className="text-[var(--ink-primary)]">{r.description}</p>
                   </div>
                 ))}
               </CardContent>
@@ -291,9 +291,9 @@ export function ModerationDashboardPage() {
             <CardHeader><CardTitle className="text-lg">Immutable Audit Log (Latest 25)</CardTitle></CardHeader>
             <CardContent className="space-y-1.5 text-xs font-mono-tech max-h-64 overflow-y-auto">
               {queue.auditLogs.slice(0, 25).map((a) => (
-                <div key={a.id} className="flex justify-between border-b border-[#1E221F] py-1">
+                <div key={a.id} className="flex justify-between border-b border-[var(--border-soft)] py-1">
                   <span>{a.action} · {a.entityType} ({a.entityId.slice(0, 8)})</span>
-                  <span className="text-[#8E9289]">{new Date(a.createdAt).toLocaleString()}</span>
+                  <span className="text-[var(--ink-secondary)]">{new Date(a.createdAt).toLocaleString()}</span>
                 </div>
               ))}
             </CardContent>
@@ -338,9 +338,9 @@ export function AdminDashboardPage() {
   if (!user || user.role !== "admin") {
     return (
       <div className="mx-auto max-w-xl px-4 py-14 text-center space-y-3">
-        <ShieldAlert className="h-8 w-8 text-[#E5A93B] mx-auto" />
-        <h1 className="font-editorial text-3xl">Administrator Access Only</h1>
-        <p className="text-sm text-[#8E9289]">
+        <ShieldAlert className="h-8 w-8 text-[#16A357] mx-auto" />
+        <h1 className="font-editorial text-3xl text-[var(--ink-primary)]">Administrator Access Only</h1>
+        <p className="text-sm text-[var(--ink-secondary)]">
           This route enforces server-side administrator privileges. Public signup cannot grant admin roles.
         </p>
       </div>
@@ -399,7 +399,7 @@ export function AdminDashboardPage() {
         </div>
       </div>
 
-      {statusMsg && <p className="text-xs text-[#7FA650]">{statusMsg}</p>}
+      {statusMsg && <p className="text-xs text-[#16A357]">{statusMsg}</p>}
 
       {overview && (
         <>
@@ -407,8 +407,8 @@ export function AdminDashboardPage() {
             {Object.entries(overview.stats).map(([k, v]) => (
               <Card key={k}>
                 <CardContent className="pt-4">
-                  <p className="font-mono-tech text-2xl text-[#E5A93B]">{v}</p>
-                  <p className="text-[11px] text-[#8E9289] capitalize">{k.replace(/([A-Z])/g, " $1")}</p>
+                  <p className="font-mono-tech text-2xl text-[#16A357]">{v}</p>
+                  <p className="text-[11px] text-[var(--ink-secondary)] capitalize">{k.replace(/([A-Z])/g, " $1")}</p>
                 </CardContent>
               </Card>
             ))}
@@ -417,7 +417,7 @@ export function AdminDashboardPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <HardDrive className="h-4 w-4 text-[#C85A32]" />
+                <HardDrive className="h-4 w-4 text-[var(--accent-coral)]" />
                 Audio Storage Consumption (Supabase Free Ceiling: 1 GB)
               </CardTitle>
             </CardHeader>
@@ -426,9 +426,9 @@ export function AdminDashboardPage() {
                 <span>{formatBytes(overview.storage.totalBytes)} across {overview.storage.fileCount} files</span>
                 <span>{overview.storage.usagePercent}% of 1 GB Free Limit</span>
               </div>
-              <div className="h-2.5 w-full rounded-full bg-[#0A0B0A] border border-[#262A27] overflow-hidden">
+              <div className="h-2.5 w-full rounded-full bg-[var(--bg-subtle)] border border-[var(--border-soft)] overflow-hidden">
                 <div
-                  className="h-full bg-[#7FA650]"
+                  className="h-full bg-[#16A357]"
                   style={{ width: `${Math.min(100, Math.max(1, overview.storage.usagePercent))}%` }}
                 />
               </div>
@@ -438,7 +438,7 @@ export function AdminDashboardPage() {
           <div className="grid gap-6 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Database className="h-4 w-4 text-[#7FA650]" /> Add Approved Launch Zone</CardTitle>
+                <CardTitle className="flex items-center gap-2"><Database className="h-4 w-4 text-[#16A357]" /> Add Approved Launch Zone</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleCreateZone} className="space-y-3">
@@ -462,10 +462,10 @@ export function AdminDashboardPage() {
               <CardHeader><CardTitle>User Account Controls</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-xs max-h-64 overflow-y-auto">
                 {overview.profiles.map((p) => (
-                  <div key={p.id} className="flex items-center justify-between gap-2 border-b border-[#1E221F] py-2">
+                  <div key={p.id} className="flex items-center justify-between gap-2 border-b border-[var(--border-soft)] py-2">
                     <div>
-                      <span className="text-[#EDEAE0] font-medium">{p.displayName}</span>
-                      <span className="block font-mono-tech text-[11px] text-[#8E9289]">{p.role} · {p.accountStatus}</span>
+                      <span className="text-[var(--ink-primary)] font-medium">{p.displayName}</span>
+                      <span className="block font-mono-tech text-[11px] text-[var(--ink-secondary)]">{p.role} · {p.accountStatus}</span>
                     </div>
                     {p.role !== "admin" && (
                       <div className="flex gap-1">
@@ -499,10 +499,10 @@ export function AdminDashboardPage() {
                 const status = String(cap.status);
                 const modStatus = String(cap.moderationStatus);
                 return (
-                  <div key={id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E221F] py-2">
+                  <div key={id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-soft)] py-2">
                     <div>
-                      <span className="font-medium text-[#EDEAE0]">{String(cap.title)}</span>
-                      <span className="block font-mono-tech text-[11px] text-[#8E9289]">
+                      <span className="font-medium text-[var(--ink-primary)]">{String(cap.title)}</span>
+                      <span className="block font-mono-tech text-[11px] text-[var(--ink-secondary)]">
                         {status} · {modStatus} · {cap.isDemo ? "Demo" : "Real Zone"}
                       </span>
                     </div>
