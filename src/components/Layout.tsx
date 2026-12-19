@@ -27,6 +27,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useWorld } from "@/context/WorldContext";
 import { VanrahLogo } from "@/components/VanrahLogo";
 import { EditorialBackdrop } from "@/components/EditorialBackdrop";
+import { Moon3DBackdrop } from "@/components/Moon3DBackdrop";
 import { CommandPalette } from "@/components/CommandPalette";
 import { VemStoryGuide } from "@/components/VemStoryGuide";
 
@@ -193,6 +194,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Dribbble-Inspired Frosted Window Container */}
       <div className="relative z-10 mx-auto flex flex-1 w-full max-w-[1220px] flex-col md:rounded-[34px] md:border md:border-[var(--border-glass)] md:bg-white/64 md:dark:bg-[#0D1A13]/76 md:backdrop-blur-2xl md:shadow-[0_28px_88px_-24px_rgba(12,26,18,0.14)] overflow-x-clip">
+        {/* Live Procedural 3D Moon in Upper-Right Sky */}
+        <Moon3DBackdrop subtle={!isHero} />
+
         {/* Minimal Floating Header inside Window */}
         <header className="relative z-30 flex h-16 items-center justify-between gap-2 px-4 sm:px-7 pt-2">
           <div className="flex items-center gap-3 min-w-0">
