@@ -9,6 +9,7 @@ import {
   Compass,
   HelpCircle,
   Home,
+  MapPin,
   Menu,
   Moon,
   Plus,
@@ -39,6 +40,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     liveWeather,
     weatherLabel,
     tempLabel,
+    weatherPlace,
+    requestGpsWeather,
     soundEnabled,
     toggleSound,
     usingLocalFallback,
@@ -143,20 +146,31 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-soft)]">
               <div>
                 <Drawer.Title className="font-display text-lg font-extrabold text-[var(--ink-primary)]">
-                  Live Sky &amp; Street Signals
+                  Live Sky · {weatherPlace}
                 </Drawer.Title>
                 <p className="text-xs text-[var(--ink-secondary)]">
                   {liveWeather?.summary || `${weatherLabel} ${tempLabel}`}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => void toggleSound()}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] cursor-pointer"
-              >
-                {soundEnabled ? <Volume2 className="h-3.5 w-3.5 text-[#16A357]" /> : <VolumeX className="h-3.5 w-3.5" />}
-                {soundEnabled ? "Sound On" : "Ambient Off"}
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void requestGpsWeather()}
+                  title="Update using your exact GPS location"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#B4F0CB] px-2.5 py-1.5 text-[11px] font-bold text-[#0C1A12] hover:bg-[#16A357] hover:text-white transition-colors cursor-pointer"
+                >
+                  <MapPin className="h-3 w-3" />
+                  GPS
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void toggleSound()}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] cursor-pointer"
+                >
+                  {soundEnabled ? <Volume2 className="h-3.5 w-3.5 text-[#16A357]" /> : <VolumeX className="h-3.5 w-3.5" />}
+                  {soundEnabled ? "Sound On" : "Ambient Off"}
+                </button>
+              </div>
             </div>
             <div className="mt-4 space-y-2 max-h-[45dvh] overflow-y-auto">
               {signals.slice(0, 4).map((s) => (
@@ -213,6 +227,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <WeatherIcon className="h-3.5 w-3.5 text-[#16A357]" />
               <span>{weatherLabel}</span>
               {tempLabel !== "—" && <span className="text-[var(--ink-secondary)]">· {tempLabel}</span>}
+              {weatherPlace && weatherPlace !== "Checking sky..." && (
+                <span className="hidden md:inline text-[11px] text-[var(--ink-muted)]">· {weatherPlace}</span>
+              )}
             </button>
           </div>
 

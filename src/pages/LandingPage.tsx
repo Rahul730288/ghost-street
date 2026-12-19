@@ -4,7 +4,7 @@ import heroListenerImg from "@/assets/hero-listener.webp";
 import { useWorld } from "@/context/WorldContext";
 
 export function LandingPage() {
-  const { weatherLabel, tempLabel, signals } = useWorld();
+  const { weatherLabel, tempLabel, weatherPlace, signals } = useWorld();
 
   return (
     <div className="relative min-h-[calc(100dvh-5rem)] md:min-h-[670px] flex flex-col justify-between px-4 sm:px-8 md:pl-20 md:pr-7 pt-2 sm:pt-4 pb-24 md:pb-6 overflow-hidden">
@@ -102,7 +102,7 @@ export function LandingPage() {
                 {tempLabel !== "—" ? tempLabel : "Open"}
               </div>
               <div className="mt-1 pr-5 text-[11px] font-medium text-[var(--ink-secondary)] truncate">
-                {weatherLabel}
+                {weatherLabel}{weatherPlace && weatherPlace !== "Checking sky..." ? ` · ${weatherPlace}` : ""}
               </div>
             </Link>
           </div>

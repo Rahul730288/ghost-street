@@ -30,6 +30,7 @@ export function RadarPage() {
     setSelectedSignalId,
     triggerSonarPing,
     setUsingLocalFallback,
+    refreshLiveWeather,
   } = useWorld();
 
   const [demoMode, setDemoMode] = useState(true);
@@ -43,6 +44,7 @@ export function RadarPage() {
   const [weather, setWeather] = useState<WeatherStatus | null>(null);
   const watchIdRef = useRef<number | null>(null);
   const prevLockIdsRef = useRef<Set<string>>(new Set());
+  const lastWxSyncRef = useRef<{ lat: number; lon: number; at: number } | null>(null);
 
   const selectedSignal = signals.find((s) => s.id === selectedSignalId) || signals[0] || null;
 
@@ -136,10 +138,19 @@ export function RadarPage() {
         setAccuracy(acc);
         setGpsStatus(`Live GPS · ±${Math.round(acc)}m`);
         void runServerScan(latitude, longitude, acc, false);
-        void ghostApi
-          .getWeatherStatus(latitude, longitude)
-          .then((res) => setWeather(res.weather))
-          .catch(() => {});
+
+        const now = Date.now();
+        const prev = lastWxSyncRef.current;
+        const movedFar = !prev || Math.hypot(latitude - prev.lat, longitude - prev.lon) > 0.03;
+        const stale = !prev || now - prev.at > 180_000;
+        if (movedFar || stale) {
+          lastWxSyncRef.current = { lat: latitude, lon: longitude, at: now };
+          void refreshLiveWeather(latitude, longitude, "Your GPS", "gps")
+            .then((wx) => {
+              if (wx) setWeather(wx);
+            })
+            .catch(() => {});
+        }
       },
       (err) => {
         setScanning(false);

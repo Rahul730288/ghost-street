@@ -216,4 +216,67 @@ describe("Vanrah UI, Liquid 3D Vem Sphere, Story Guide & Flows", () => {
       expect(screen.getByText("Open After Three Years")).toBeInTheDocument();
     });
   });
+
+  it("loads real-time regional weather for the visitor's edge city when /region-weather.json returns coordinates", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/region-weather.json")) {
+          return new Response(
+            JSON.stringify({
+              available: true,
+              latitude: 25.3176,
+              longitude: 82.9739,
+              city: "Varanasi",
+              region: "Uttar Pradesh",
+              country: "IN",
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        if (url.includes("/api/weather/status") && url.includes("25.3176")) {
+          return new Response(
+            JSON.stringify({
+              weather: {
+                available: true,
+                sourceKind: "forecast",
+                providerName: "MET Norway",
+                condition: "clouds",
+                temperatureC: 15,
+                isRaining: false,
+                isFoggy: false,
+                summary: "Cloudy forecast · 15°C",
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        if (url.includes("/api/health")) {
+          return new Response(
+            JSON.stringify({
+              ok: true,
+              mode: "local",
+              serverNowUtc: "2026-12-19T14:00:00.000Z",
+              weatherProvider: "aviationweather",
+              isProduction: false,
+              hasAdminAccount: true,
+              launchZones: [],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response(JSON.stringify({ error: "Not authenticated" }), {
+          status: 401,
+          headers: { "Content-Type": "application/json" },
+        });
+      })
+    );
+
+    renderAppAt("/");
+    await waitFor(() => {
+      expect(screen.getByText("15°C")).toBeInTheDocument();
+      expect(screen.getAllByText(/Varanasi/i).length).toBeGreaterThanOrEqual(1);
+    });
+  });
 });

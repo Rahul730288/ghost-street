@@ -121,9 +121,17 @@ interface WorldContextValue {
   resolvedMood: "MONSOON" | "TWO_AM" | "DUSK";
   cycleMood: () => void;
   liveWeather: WeatherStatus | null;
-  refreshLiveWeather: (lat: number, lon: number) => Promise<WeatherStatus | null>;
+  refreshLiveWeather: (
+    lat: number,
+    lon: number,
+    placeLabel?: string,
+    sourceKind?: "gps" | "region" | "demo"
+  ) => Promise<WeatherStatus | null>;
+  requestGpsWeather: () => Promise<boolean>;
   weatherLabel: string;
   tempLabel: string;
+  weatherPlace: string;
+  weatherSourceKind: "gps" | "region" | "demo";
   soundEnabled: boolean;
   toggleSound: () => Promise<void>;
   liteMode: boolean;
@@ -172,6 +180,14 @@ export function WorldProvider({ children }: { children: React.ReactNode }) {
   const [liveWeather, setLiveWeather] = useState<WeatherStatus | null>(null);
   const [weatherLabel, setWeatherLabel] = useState("Clear Sky");
   const [tempLabel, setTempLabel] = useState("—");
+  const [weatherPlace, setWeatherPlace] = useState("Checking sky...");
+  const [weatherSourceKind, setWeatherSourceKind] = useState<"gps" | "region" | "demo">("region");
+  const activeWeatherCoordsRef = useRef<{ lat: number; lon: number; place: string; kind: "gps" | "region" | "demo" }>({
+    lat: 12.9763,
+    lon: 77.5929,
+    place: "Bengaluru Demo",
+    kind: "demo",
+  });
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [liteMode, setLiteMode] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(() =>
@@ -213,32 +229,137 @@ export function WorldProvider({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  const refreshLiveWeather = useCallback(async (lat: number, lon: number): Promise<WeatherStatus | null> => {
-    try {
-      const res = await ghostApi.getWeatherStatus(lat, lon);
-      if (res.weather) {
-        setLiveWeather(res.weather);
-        if (res.weather.available) {
-          const derived =
-            res.weather.condition ||
-            (res.weather.isRaining ? "rain" : res.weather.isFoggy ? "fog" : "clear");
-          setWeatherLabel(weatherConditionLabel(derived));
-          if (typeof res.weather.temperatureC === "number") {
-            setTempLabel(`${res.weather.temperatureC}°C`);
+  const refreshLiveWeather = useCallback(
+    async (
+      lat: number,
+      lon: number,
+      placeLabel?: string,
+      sourceKind?: "gps" | "region" | "demo"
+    ): Promise<WeatherStatus | null> => {
+      const nextPlace = placeLabel ?? activeWeatherCoordsRef.current.place;
+      const nextKind = sourceKind ?? activeWeatherCoordsRef.current.kind;
+      activeWeatherCoordsRef.current = { lat, lon, place: nextPlace, kind: nextKind };
+      if (placeLabel) setWeatherPlace(placeLabel);
+      if (sourceKind) setWeatherSourceKind(sourceKind);
+
+      try {
+        const res = await ghostApi.getWeatherStatus(lat, lon);
+        if (res.weather) {
+          setLiveWeather(res.weather);
+          if (res.weather.available) {
+            const derived =
+              res.weather.condition ||
+              (res.weather.isRaining ? "rain" : res.weather.isFoggy ? "fog" : "clear");
+            setWeatherLabel(weatherConditionLabel(derived));
+            if (typeof res.weather.temperatureC === "number") {
+              setTempLabel(`${res.weather.temperatureC}°C`);
+            }
+            if (!placeLabel && res.weather.stationId) {
+              setWeatherPlace(res.weather.stationId);
+            }
+          }
+          return res.weather;
+        }
+        return null;
+      } catch {
+        setUsingLocalFallback(true);
+        return null;
+      }
+    },
+    []
+  );
+
+  const requestGpsWeather = useCallback(async (): Promise<boolean> => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return false;
+    return await new Promise<boolean>((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          void refreshLiveWeather(pos.coords.latitude, pos.coords.longitude, "Your GPS", "gps");
+          resolve(true);
+        },
+        () => resolve(false),
+        { enableHighAccuracy: false, maximumAge: 180000, timeout: 8000 }
+      );
+    });
+  }, [refreshLiveWeather]);
+
+  // Automatically resolve real-time weather for the current user's city/GPS without forcing a popup:
+  // 1) If geolocation is already granted, use live GPS coordinates silently.
+  // 2) Otherwise read coarse regional coordinates from Cloudflare Pages (/region-weather.json).
+  // 3) Fall back to Bengaluru launch zone only in local offline environments.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadUserRegionWeather() {
+      if (typeof navigator !== "undefined" && navigator.geolocation && navigator.permissions?.query) {
+        try {
+          const perm = await navigator.permissions.query({ name: "geolocation" as PermissionName });
+          if (!cancelled && perm.state === "granted") {
+            const gotGps = await new Promise<boolean>((resolve) => {
+              navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                  if (!cancelled) {
+                    void refreshLiveWeather(pos.coords.latitude, pos.coords.longitude, "Your GPS", "gps");
+                  }
+                  resolve(true);
+                },
+                () => resolve(false),
+                { enableHighAccuracy: false, maximumAge: 300000, timeout: 5000 }
+              );
+            });
+            if (gotGps) return;
+          }
+        } catch {
+          // Permissions API unsupported in some mobile browsers; continue to edge region lookup
+        }
+      }
+
+      try {
+        const res = await fetch("/region-weather.json", { cache: "no-store" });
+        const ct = res.headers.get("content-type") || "";
+        if (res.ok && ct.includes("application/json")) {
+          const geo = (await res.json()) as {
+            available?: boolean;
+            latitude?: number | null;
+            longitude?: number | null;
+            city?: string | null;
+            region?: string | null;
+          };
+          if (
+            !cancelled &&
+            geo.available &&
+            typeof geo.latitude === "number" &&
+            typeof geo.longitude === "number" &&
+            Number.isFinite(geo.latitude) &&
+            Number.isFinite(geo.longitude)
+          ) {
+            const label = geo.city || geo.region || "Your Region";
+            await refreshLiveWeather(geo.latitude, geo.longitude, label, "region");
+            return;
           }
         }
-        return res.weather;
+      } catch {
+        // Offline / local fallback below
       }
-      return null;
-    } catch {
-      setUsingLocalFallback(true);
-      return null;
-    }
-  }, []);
 
-  // Load region weather calmly on startup using Bengaluru launch-zone center (no forced GPS prompt on load)
-  useEffect(() => {
-    void refreshLiveWeather(12.9763, 77.5929);
+      if (!cancelled) {
+        await refreshLiveWeather(12.9763, 77.5929, "Bengaluru Demo", "demo");
+      }
+    }
+
+    void loadUserRegionWeather();
+
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        const cur = activeWeatherCoordsRef.current;
+        void refreshLiveWeather(cur.lat, cur.lon, cur.place, cur.kind);
+      }
+    }, 10 * 60 * 1000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, [refreshLiveWeather]);
 
   const resolvedMood = useMemo<"MONSOON" | "TWO_AM" | "DUSK">(() => {
@@ -329,8 +450,11 @@ export function WorldProvider({ children }: { children: React.ReactNode }) {
         cycleMood,
         liveWeather,
         refreshLiveWeather,
+        requestGpsWeather,
         weatherLabel,
         tempLabel,
+        weatherPlace,
+        weatherSourceKind,
         soundEnabled,
         toggleSound,
         liteMode,
