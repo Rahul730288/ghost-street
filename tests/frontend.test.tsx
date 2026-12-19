@@ -279,4 +279,13 @@ describe("Vanrah UI, Liquid 3D Vem Sphere, Story Guide & Flows", () => {
       expect(screen.getAllByText(/Varanasi/i).length).toBeGreaterThanOrEqual(1);
     });
   });
+
+  it("renders interactive GPS & Microphone permission setup controls on OnboardingPage", async () => {
+    renderAppAt("/onboarding");
+    await waitFor(() => {
+      expect(screen.getByText(/Enable Location & Mic for Vanrah/i)).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /Allow Location/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Allow Microphone/i })).toBeInTheDocument();
+  });
 });

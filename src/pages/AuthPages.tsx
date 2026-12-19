@@ -27,6 +27,11 @@ export function LoginPage() {
     setBusy(true);
     try {
       const profile = await ghostApi.login(email, password);
+      try {
+        sessionStorage.setItem("vanrah_sensor_prompt_pending", "1");
+      } catch {
+        // ignore storage errors
+      }
       setUser(profile);
       await refreshSession();
       navigate("/radar");

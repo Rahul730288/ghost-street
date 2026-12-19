@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
-import { Camera, MapPin, Mic, Radio, ShieldAlert, AlertTriangle } from "lucide-react";
+import { Camera, MapPin, Mic, Plus, Radio, ShieldAlert, AlertTriangle } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { SensorPermissionControls } from "@/components/SensorPermissionControls";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export function AboutPage() {
@@ -75,16 +77,29 @@ export function AboutPage() {
 }
 
 export function OnboardingPage() {
+  const { user } = useAuth();
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 space-y-8">
       <div className="space-y-3">
         <Badge variant="acid">First-Time Explorer Briefing</Badge>
-        <h1 className="font-editorial text-4xl">How permissions & launch zones work.</h1>
+        <h1 className="font-editorial text-4xl">Enable Location &amp; Mic for Vanrah.</h1>
         <p className="text-sm text-[var(--ink-secondary)] leading-relaxed">
           Vanrah never asks for device permissions silently or tracks you in the background.
-          Here is every sensor we may request and why.
+          Enable Location &amp; Microphone once below so you can drop voice notes at your spot right away.
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-xl">Quick Sensor Setup (Required Before Dropping Voice Notes)</CardTitle>
+          <CardDescription>
+            Tap Allow on each sensor below when prompted by your browser, or skip and allow later when you open Radar or Record.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SensorPermissionControls />
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-3">
         {[
@@ -139,17 +154,25 @@ export function OnboardingPage() {
       </Card>
 
       <div className="flex flex-wrap gap-3">
-        <Link to="/radar">
+        <Link to="/create">
           <Button size="lg">
+            <Plus className="h-4 w-4" />
+            Drop Your First Vem
+          </Button>
+        </Link>
+        <Link to="/radar">
+          <Button size="lg" variant="outline">
             <Radio className="h-4 w-4" />
             Open Explore Radar
           </Button>
         </Link>
-        <Link to="/register">
-          <Button size="lg" variant="outline">
-            Create Explorer Account
-          </Button>
-        </Link>
+        {!user && (
+          <Link to="/register">
+            <Button size="lg" variant="outline">
+              Create Explorer Account
+            </Button>
+          </Link>
+        )}
       </div>
     </div>
   );

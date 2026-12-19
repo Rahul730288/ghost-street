@@ -29,6 +29,7 @@ import { useWorld } from "@/context/WorldContext";
 import { VanrahLogo } from "@/components/VanrahLogo";
 import { EditorialBackdrop } from "@/components/EditorialBackdrop";
 import { Moon3DBackdrop } from "@/components/Moon3DBackdrop";
+import { SensorSetupModal } from "@/components/SensorSetupModal";
 import { CommandPalette } from "@/components/CommandPalette";
 import { VemStoryGuide } from "@/components/VemStoryGuide";
 
@@ -129,6 +130,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
       {/* First-Time Swipeable Story Guide */}
       <VemStoryGuide forceOpen={guideOpen} onClose={() => setGuideOpen(false)} />
+
+      {/* Post-Login Location & Microphone Setup Modal */}
+      <SensorSetupModal />
 
       {/* Global Search / Command Palette (cmdk) */}
       <CommandPalette
