@@ -54,29 +54,33 @@ export function Layout({ children }: { children: React.ReactNode }) {
         : Sun;
 
   const dockTabs = [
-    { to: "/", label: "Home", icon: Home, match: (p: string) => p === "/" },
+    { to: "/", label: "Kov", aria: "Kov (Home)", icon: Home, match: (p: string) => p === "/" },
     {
       to: "/radar",
       label: "Vems",
+      aria: "Vems (Nearby voices)",
       icon: Radio,
       match: (p: string) => p.startsWith("/radar") || p.startsWith("/nearby") || p.startsWith("/discover"),
     },
     {
       to: "/create",
-      label: "Drop",
+      label: "Tiv",
+      aria: "Tiv (Drop a vem)",
       icon: Plus,
       isCenter: true,
       match: (p: string) => p.startsWith("/create") || p.startsWith("/capsules"),
     },
     {
       to: "/qr",
-      label: "Scan",
+      label: "Vyr",
+      aria: "Vyr (Scan street tag)",
       icon: QrCode,
       match: (p: string) => p.startsWith("/qr"),
     },
     {
       to: user ? "/profile" : "/login",
       label: user ? "You" : "Sign In",
+      aria: user ? "Your account" : "Sign in",
       icon: User,
       match: (p: string) =>
         p.startsWith("/profile") || p.startsWith("/login") || p.startsWith("/register") || p.startsWith("/my-"),
@@ -304,13 +308,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 <NavLink
                   key={tab.to}
                   to={tab.to}
-                  aria-label="Drop a new vem"
+                  aria-label={tab.aria}
+                  title={tab.aria}
                   className="flex flex-col items-center justify-center -mt-5"
                 >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#B4F0CB] border-2 border-white text-[#0C1A12] shadow-[0_10px_24px_-6px_rgba(22,163,87,0.45)] hover:scale-105 transition-transform">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#B4F0CB] via-[#A9ECC3] to-[#FAD9E3] border-2 border-white text-[#0C1A12] shadow-[0_10px_24px_-6px_rgba(22,163,87,0.42)] hover:scale-105 transition-transform">
                     <Icon className="h-5 w-5" />
                   </span>
-                  <span className="mt-0.5 text-[10px] font-bold text-[var(--ink-primary)]">
+                  <span className="mt-0.5 text-[10px] font-bold tracking-wide text-[var(--ink-primary)]">
                     {tab.label}
                   </span>
                 </NavLink>
@@ -321,6 +326,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <NavLink
                 key={tab.to}
                 to={tab.to}
+                aria-label={tab.aria}
+                title={tab.aria}
                 className={({ isActive }) => {
                   const active = isActive || tab.match(location.pathname);
                   return `flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-bold transition-colors ${

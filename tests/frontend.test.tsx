@@ -104,7 +104,7 @@ describe("Vanrah UI, Liquid 3D Vem Sphere, Story Guide & Flows", () => {
     );
     expect(screen.getByText(/hide a/i)).toBeInTheDocument();
     expect(screen.getByText("Find vems")).toBeInTheDocument();
-    expect(screen.getByText("Drop a vem")).toBeInTheDocument();
+    expect(screen.getByText("Tiv a vem")).toBeInTheDocument();
   });
 
   it("renders circular Vanrah vem scanner SVG without pin maps or exact coordinate text", () => {

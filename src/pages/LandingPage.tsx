@@ -20,12 +20,12 @@ export function LandingPage() {
           onClick={() => triggerSonarPing(0, 0, true)}
           className="pointer-events-auto inline-flex items-center gap-2 rounded-full vanrah-card px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer transition-transform hover:scale-[1.03]"
         >
-          <span className="h-2 w-2 rounded-full bg-[#16A357] animate-pulse" />
-          tap the bubble to ripple
+          <span className="h-2 w-2 rounded-full bg-[#F29CB5] animate-pulse" />
+          tap the moment to ripple
         </button>
       </div>
 
-      {/* Slim Bottom Pill Hero — Zero giant boxes covering the 3D liquid sphere! */}
+      {/* Slim Bottom Hero — Keeps the 3D snowy park confession diorama completely open! */}
       <div className="mx-auto w-full max-w-xl pointer-events-auto text-center space-y-3">
         <div className="space-y-1">
           <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-[-0.045em] leading-[1.0] text-[var(--ink-primary)]">
@@ -42,17 +42,17 @@ export function LandingPage() {
             onClick={handleFindVems}
             className="inline-flex items-center gap-2 rounded-full bg-[#0C1A12] px-6 py-3 text-sm font-bold text-white shadow-[0_12px_28px_-8px_rgba(12,26,18,0.45)] hover:scale-[1.03] transition-transform cursor-pointer"
           >
-            <span className="h-2 w-2 rounded-full bg-[#B4F0CB]" />
+            <span className="h-2 w-2 rounded-full bg-[#F29CB5]" />
             Find vems
             <ArrowRight className="h-4 w-4" />
           </button>
 
           <Link
             to="/create"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#B4F0CB] px-6 py-3 text-sm font-bold text-[#0C1A12] shadow-[0_10px_24px_-8px_rgba(22,163,87,0.38)] hover:bg-[#9BEBB9] hover:scale-[1.03] transition-all"
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#B4F0CB] via-[#B4F0CB] to-[#FAD9E3] px-6 py-3 text-sm font-bold text-[#0C1A12] shadow-[0_10px_24px_-8px_rgba(22,163,87,0.34)] hover:scale-[1.03] transition-all"
           >
             <Plus className="h-4 w-4" />
-            Drop a vem
+            Tiv a vem
           </Link>
         </div>
       </div>

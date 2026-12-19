@@ -6,38 +6,47 @@ export function VanrahLogo({
   showWordmark?: boolean;
 }) {
   const iconClass =
-    size === "sm" ? "h-8 w-8" : size === "lg" ? "h-11 w-11" : "h-9 w-9";
+    size === "sm" ? "h-8 w-8" : size === "lg" ? "h-12 w-12" : "h-9 w-9";
   const textClass =
-    size === "sm" ? "text-lg" : size === "lg" ? "text-3xl" : "text-xl";
+    size === "sm" ? "text-[17px]" : size === "lg" ? "text-3xl" : "text-xl";
 
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
       <svg
         viewBox="0 0 64 64"
         fill="none"
-        className={`${iconClass} shrink-0 drop-shadow-[0_6px_14px_rgba(22,163,87,0.22)]`}
+        className={`${iconClass} shrink-0 drop-shadow-[0_6px_14px_rgba(22,163,87,0.18)]`}
         aria-hidden="true"
       >
-        <rect width="64" height="64" rx="18" fill="#B4F0CB" />
+        <defs>
+          <linearGradient id="vrLogoBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#C8F5D8" />
+            <stop offset="72%" stopColor="#B4F0CB" />
+            <stop offset="100%" stopColor="#FAD9E3" />
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="18" fill="url(#vrLogoBg)" />
+        {/* Bold intertwined V + R monogram */}
         <path
-          d="M17 21L30 44L47 18"
+          d="M12 20L23.5 44L33 24"
           stroke="#0C1A12"
-          strokeWidth="6.2"
+          strokeWidth="5.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="47" cy="18" r="5" fill="#16A357" />
         <path
-          d="M14 49C22 45 42 45 50 49"
-          stroke="#16A357"
-          strokeWidth="2.8"
+          d="M33 44V20H43.5C48.2 20 51 22.8 51 27C51 31 48.2 33.6 43.5 33.6H33M42 33.6L50.5 44"
+          stroke="#0C1A12"
+          strokeWidth="5.2"
           strokeLinecap="round"
-          strokeOpacity="0.58"
+          strokeLinejoin="round"
         />
+        <circle cx="51" cy="14" r="3.4" fill="#F29CB5" />
+        <circle cx="13" cy="49" r="2.2" fill="#16A357" />
       </svg>
       {showWordmark && (
         <span
-          className={`font-display font-extrabold tracking-[-0.045em] text-[var(--ink-primary)] ${textClass}`}
+          className={`font-brand tracking-[0.06em] uppercase text-[var(--ink-primary)] leading-none ${textClass}`}
         >
           vanrah
         </span>

@@ -26,7 +26,8 @@ export async function generateDecryptedStoryCard(input: StoryCardInput): Promise
   ctx.fillRect(0, 0, 1080, 1920);
 
   const mintGlow = ctx.createRadialGradient(540, 620, 20, 540, 620, 480);
-  mintGlow.addColorStop(0, "rgba(22, 163, 87, 0.22)");
+  mintGlow.addColorStop(0, "rgba(22, 163, 87, 0.20)");
+  mintGlow.addColorStop(0.65, "rgba(242, 156, 181, 0.14)");
   mintGlow.addColorStop(1, "rgba(180, 240, 203, 0)");
   ctx.fillStyle = mintGlow;
   ctx.fillRect(0, 0, 1080, 1920);

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @theme {
+  --font-brand: "Reggae One", "Bricolage Grotesque", sans-serif;
   --font-display: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "DM Sans", ui-sans-serif, system-ui, sans-serif;
@@ -9,6 +10,7 @@
 :root {
   --bg-canvas: #FFFFFF;
   --bg-canvas-2: #EEF9F2;
+  --bg-blush-whisper: rgba(248, 198, 214, 0.24);
   --bg-surface: rgba(255, 255, 255, 0.88);
   --bg-surface-solid: #FFFFFF;
   --bg-subtle: #EAF7EF;
@@ -21,15 +23,18 @@
   --accent-coral-hover: #128949;
   --accent-mint: #B4F0CB;
   --accent-mint-deep: #7FE3A7;
+  --accent-blush: #F29CB5;
+  --accent-blush-soft: #FCE8EE;
   --accent-cobalt: #0E7C5B;
   --accent-emerald: #16A357;
   --accent-amber: #1F8A59;
-  --shadow-card: 0 14px 40px -14px rgba(22, 163, 87, 0.16), 0 2px 8px rgba(12, 26, 18, 0.04);
+  --shadow-card: 0 14px 40px -14px rgba(22, 163, 87, 0.14), 0 4px 16px -8px rgba(242, 156, 181, 0.16);
 }
 
 [data-theme="night"] {
   --bg-canvas: #0D1712;
   --bg-canvas-2: #14231C;
+  --bg-blush-whisper: rgba(242, 156, 181, 0.12);
   --bg-surface: rgba(19, 34, 27, 0.88);
   --bg-surface-solid: #16261E;
   --bg-subtle: #1D3328;
@@ -42,6 +47,8 @@
   --accent-coral-hover: #8CF0B6;
   --accent-mint: #214533;
   --accent-mint-deep: #3FB979;
+  --accent-blush: #F5B2C6;
+  --accent-blush-soft: rgba(242, 156, 181, 0.18);
   --accent-cobalt: #6EE7A2;
   --accent-emerald: #6EE7A2;
   --accent-amber: #86E6B2;
@@ -58,7 +65,9 @@
   }
 
   body {
-    background: linear-gradient(180deg, var(--bg-canvas) 0%, var(--bg-canvas-2) 100%);
+    background:
+      radial-gradient(circle at 86% 14%, var(--bg-blush-whisper) 0%, rgba(255, 255, 255, 0) 42%),
+      linear-gradient(180deg, var(--bg-canvas) 0%, var(--bg-canvas-2) 100%);
     color: var(--ink-primary);
     min-height: 100dvh;
     overflow-x: hidden;
@@ -68,6 +77,10 @@
     outline: 2px solid var(--accent-coral);
     outline-offset: 2px;
   }
+}
+
+.font-brand {
+  font-family: var(--font-brand);
 }
 
 .font-display,
@@ -81,16 +94,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Crisp frosted white-mint glass surface */
-.vanrah-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-soft);
-  box-shadow: var(--shadow-card);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-}
-
-/* Backwards alias for inner pages */
+/* Crisp frosted white-mint glass surface with subtle blush sheen */
+.vanrah-card,
 .sooril-glass {
   background: var(--bg-surface);
   border: 1px solid var(--border-soft);
@@ -98,13 +103,6 @@
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
-
-/* Smooth soft floating pill pulse */
-@keyframes vemFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
-}
-.vem-float { animation: vemFloat 3.4s ease-in-out infinite; }
 
 @keyframes soundEqBar {
   0%, 100% { transform: scaleY(0.32); }
@@ -141,8 +139,7 @@
   .eq-bar-2,
   .eq-bar-3,
   .eq-bar-4,
-  .tape-reel-spinning,
-  .vem-float {
+  .tape-reel-spinning {
     animation: none !important;
   }
   html { scroll-behavior: auto; }

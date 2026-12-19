@@ -87,15 +87,15 @@ export function VemStoryGuide({
 
       {idx === 0 && (
         <div className="space-y-3">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#B4F0CB]/55 px-2.5 py-0.5 text-[11px] font-bold text-[#0C1A12]">
-            <Sparkles className="h-3 w-3 text-[#16A357]" />
-            meet vems
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FCE8EE] px-2.5 py-0.5 text-[11px] font-bold text-[#0C1A12]">
+            <Sparkles className="h-3 w-3 text-[#D96888]" />
+            meet vanrah
           </div>
           <h2 className="font-display text-xl font-extrabold tracking-tight leading-tight">
             A vem is a voice hidden at a real spot.
           </h2>
           <p className="text-xs sm:text-sm text-[#486053] leading-relaxed">
-            Spin the liquid bubble above or tap it to send a wave. Only people standing near a vem — or in matching weather &amp; time — can hear it.
+            <strong>Kov</strong> is home, <strong>Vems</strong> finds voices nearby, <strong>Tiv</strong> records &amp; hides one, and <strong>Vyr</strong> scans street tags.
           </p>
           <div className="flex items-center gap-2 pt-1">
             <Button
@@ -175,7 +175,7 @@ export function VemStoryGuide({
             Ready to hunt your first vem?
           </h2>
           <p className="text-xs sm:text-sm text-[#486053] leading-relaxed">
-            Try Demo Walk indoors right away, or hit the center <strong>+ Drop</strong> button to hide a voice on your street.
+            Try Demo Walk indoors right away, or hit the center <strong>+ Tiv</strong> button to hide a vem on your street.
           </p>
           <div className="flex items-center justify-between gap-2 pt-1">
             <button
@@ -183,7 +183,7 @@ export function VemStoryGuide({
               onClick={dismiss}
               className="px-2 text-xs font-semibold text-[#486053] hover:text-[#0C1A12] cursor-pointer"
             >
-              Explore home
+              Explore Kov
             </button>
             <Button
               type="button"
