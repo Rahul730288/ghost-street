@@ -1,5 +1,10 @@
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
-import { createServiceClient, getAuthenticatedUser } from "../_shared/domain.ts";
+import {
+  computeExpiryIso,
+  createServiceClient,
+  getAuthenticatedUser,
+  purgeExpiredOrCompletedCapsules,
+} from "../_shared/domain.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -8,11 +13,45 @@ Deno.serve(async (req) => {
   const admin = createServiceClient();
   const profile = await getAuthenticatedUser(req, admin);
   if (!profile) return jsonResponse({ error: "Authentication required" }, 401);
+
+  const body = await req.json();
+
+  // Handle full deletion of audio from Supabase Storage + DB row cleanup
+  if (body.action === "delete_capsule") {
+    const capsuleId = String(body.capsuleId || "");
+    if (!capsuleId) return jsonResponse({ error: "capsuleId required" }, 400);
+    const { data: cap } = await admin
+      .from("capsules")
+      .select("id, creator_id, under_urgent_review, capsule_audio(storage_path)")
+      .eq("id", capsuleId)
+      .single();
+    if (!cap) return jsonResponse({ error: "Capsule not found" }, 404);
+    if (cap.creator_id !== profile.id && profile.role !== "admin") {
+      return jsonResponse({ error: "Forbidden." }, 403);
+    }
+    if (cap.under_urgent_review && profile.role !== "admin") {
+      return jsonResponse({ error: "Cannot delete capsule under urgent safety review." }, 409);
+    }
+    const audio = Array.isArray(cap.capsule_audio) ? cap.capsule_audio[0] : cap.capsule_audio;
+    if (audio?.storage_path) {
+      await admin.storage.from("capsule-audio-private").remove([audio.storage_path]);
+    }
+    await admin.from("capsules").delete().eq("id", capsuleId);
+    await admin.from("audit_logs").insert({
+      actor_id: profile.id,
+      action: "capsule_deleted",
+      entity_type: "capsule",
+      entity_id: capsuleId,
+    });
+    return jsonResponse({ ok: true });
+  }
+
   if (profile.account_status !== "active") {
     return jsonResponse({ error: "Suspended or banned accounts cannot submit capsules." }, 403);
   }
 
-  const body = await req.json();
+  // Sweep expired/maxed non-demo items lazily before storing new uploads
+  await purgeExpiredOrCompletedCapsules(admin, 20).catch(() => {});
 
   // Handle registering private audio metadata after Storage upload
   if (body.action === "register_audio") {
@@ -47,6 +86,24 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Audio consent and public location confirmations are mandatory." }, 400);
   }
 
+  let maxListeners: number | null = null;
+  if (body.maxListeners !== null && body.maxListeners !== undefined && body.maxListeners !== "") {
+    const parsedMax = Math.floor(Number(body.maxListeners));
+    if (!Number.isFinite(parsedMax) || parsedMax < 1 || parsedMax > 10000) {
+      return jsonResponse({ error: "Listener limit must be between 1 and 10,000." }, 400);
+    }
+    maxListeners = parsedMax;
+  }
+
+  let activeDurationHours: number | null = null;
+  if (body.activeDurationHours !== null && body.activeDurationHours !== undefined && body.activeDurationHours !== "") {
+    const parsedHrs = Math.floor(Number(body.activeDurationHours));
+    if (!Number.isFinite(parsedHrs) || parsedHrs < 1 || parsedHrs > 43800) {
+      return jsonResponse({ error: "Active lifespan must be between 1 hour and 43,800 hours (5 years)." }, 400);
+    }
+    activeDurationHours = parsedHrs;
+  }
+
   const now = new Date();
   let unlockAtUtc: string | null = null;
   const tz = body.timezone || "Asia/Kolkata";
@@ -56,10 +113,9 @@ Deno.serve(async (req) => {
     if (body.weatherCondition && ALLOWED_WX.includes(String(body.weatherCondition).toLowerCase())) {
       resolvedWeatherCond = String(body.weatherCondition).toLowerCase();
     } else {
-      // Automatically capture real live weather at the capsule's coordinates
       const lat = Number(body.latitude);
       const lon = Number(body.longitude);
-      const ua = Deno.env.get("WEATHER_USER_AGENT") ?? "Sooril/1.0 (https://ghost-street.pages.dev)";
+      const ua = Deno.env.get("WEATHER_USER_AGENT") ?? "Vanrah/1.0 (https://ghost-street.pages.dev)";
       try {
         const resWx = await fetch(
           `https://aviationweather.gov/api/data/metar?bbox=${(lat - 0.65).toFixed(4)},${(lon - 0.65).toFixed(4)},${(lat + 0.65).toFixed(4)},${(lon + 0.65).toFixed(4)}&format=json`,
@@ -95,6 +151,8 @@ Deno.serve(async (req) => {
     }
     unlockAtUtc = custom.toISOString();
   }
+
+  const expiresAtUtc = computeExpiryIso(now.toISOString(), unlockAtUtc, activeDurationHours);
 
   const { data: cap, error: capErr } = await admin
     .from("capsules")
@@ -136,6 +194,11 @@ Deno.serve(async (req) => {
     weather_condition: body.unlockType === "weather" ? resolvedWeatherCond : null,
     unlock_at_utc: unlockAtUtc,
     unlock_timezone: tz,
+    max_listeners: maxListeners,
+    listener_count: 0,
+    active_duration_hours: activeDurationHours,
+    expires_at_utc: expiresAtUtc,
+    auto_delete_after_expiry: body.autoDeleteAfterExpiry !== false,
   });
 
   if (body.hintText && String(body.hintText).trim().length >= 4) {
@@ -152,6 +215,7 @@ Deno.serve(async (req) => {
     action: "capsule_created",
     entity_type: "capsule",
     entity_id: cap.id,
+    metadata: { maxListeners, activeDurationHours, expiresAtUtc },
   });
 
   return jsonResponse({ capsule: cap }, 201);

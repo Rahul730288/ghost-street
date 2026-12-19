@@ -45,6 +45,10 @@ export interface RadarSignal {
   unlockType: string;
   unlockAtUtc?: string | null;
   weatherCondition?: string | null;
+  maxListeners?: number | null;
+  listenerCount?: number;
+  remainingListeners?: number | null;
+  expiresAtUtc?: string | null;
   hintPreview?: string | null;
 }
 
@@ -584,6 +588,11 @@ export const ghostApi = {
             weatherCondition: rule.weather_condition,
             unlockAtUtc: rule.unlock_at_utc,
             unlockTimezone: rule.unlock_timezone,
+            maxListeners: rule.max_listeners ?? null,
+            listenerCount: Number(rule.listener_count || 0),
+            activeDurationHours: rule.active_duration_hours ?? null,
+            expiresAtUtc: rule.expires_at_utc ?? null,
+            autoDeleteAfterExpiry: rule.auto_delete_after_expiry !== false,
           },
           unlockEvaluation: null,
           hints: (c.capsule_hints || []).map((h: Record<string, unknown>) => ({
@@ -673,12 +682,23 @@ export const ghostApi = {
 
   async deleteCapsule(capsuleId: string) {
     if (isSupabaseConfigured()) {
-      const sb = getSupabaseClient()!;
-      const { error } = await sb.from("capsules").delete().eq("id", capsuleId);
-      if (error) throw new Error(error.message);
-      return { ok: true };
+      return invokeEdge<{ ok: boolean }>("upload-capsule", {
+        action: "delete_capsule",
+        capsuleId,
+      });
     }
     return apiFetch<{ ok: boolean }>(`/capsules/${encodeURIComponent(capsuleId)}`, { method: "DELETE" });
+  },
+
+  async purgeExpiredCapsules() {
+    if (isSupabaseConfigured()) {
+      return invokeEdge<{ purgedCount: number; freedBytes: number }>("admin-moderation", {
+        action: "purge_expired",
+      });
+    }
+    return apiFetch<{ purgedCount: number; freedBytes: number }>("/admin/purge-expired", {
+      method: "POST",
+    });
   },
 
   async getHints() {
@@ -879,6 +899,7 @@ export const ghostApi = {
           totalDiscoveries: number;
           openReports: number;
           pendingHints: number;
+          expiredOrMaxed?: number;
         };
         storage: { totalBytes: number; fileCount: number; freeLimitBytes: number; usagePercent: number };
         recentReports: Array<{ id: string; reason: string; status: string; createdAt: string; capsuleId?: string }>;

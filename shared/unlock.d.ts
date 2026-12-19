@@ -22,6 +22,12 @@ export interface UnlockRuleRecord {
   weatherCondition?: WeatherCondition | null;
   unlockAtUtc?: string | null;
   unlockTimezone?: string | null;
+  maxListeners?: number | null;
+  listenerCount?: number;
+  activeDurationHours?: number | null;
+  expiresAtUtc?: string | null;
+  autoDeleteAfterExpiry?: boolean;
+  lastUnlockedAt?: string | null;
 }
 
 export interface WeatherStatus {
@@ -44,6 +50,8 @@ export interface UnlockEvaluationResult {
   preservedFromDiscovery?: boolean;
   reason: string;
   message: string;
+  expired?: boolean;
+  maxed?: boolean;
   remainingMs?: number;
   remainingDays?: number;
   unlockAtUtc?: string;
@@ -92,6 +100,28 @@ export function evaluateTimeWindow(
   nextWindowStartUtc?: string;
   error?: string;
 };
+export function computeExpiryUtc(
+  baseIso: string,
+  unlockAtUtc?: string | null,
+  activeDurationHours?: number | null
+): string | null;
+export function evaluateCapacityAndExpiry(
+  rule: UnlockRuleRecord,
+  nowUtc?: Date,
+  existingDiscovery?: { discoveredAt?: string; unlockedAt?: string | null } | null
+): {
+  available: boolean;
+  expired?: boolean;
+  maxed?: boolean;
+  remainingListeners?: number | null;
+  reason?: string;
+  message?: string;
+};
+export function isEligibleForAutoPurge(
+  rule: UnlockRuleRecord,
+  capsule: { isDemo?: boolean; underUrgentReview?: boolean },
+  nowUtc?: Date
+): "expired" | "listener_limit_completed" | null;
 export function evaluateUnlockRule(
   rule: UnlockRuleRecord,
   context?: {

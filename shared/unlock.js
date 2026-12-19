@@ -309,6 +309,85 @@ export function evaluateTimeWindow(startTime = "01:00", endTime = "03:00", timeZ
   };
 }
 
+export function computeExpiryUtc(baseIso, unlockAtUtc = null, activeDurationHours = null) {
+  if (activeDurationHours === null || activeDurationHours === undefined || activeDurationHours === "") {
+    return null;
+  }
+  const hours = Math.floor(Number(activeDurationHours));
+  if (!Number.isFinite(hours) || hours < 1 || hours > 43800) {
+    throw new Error("Active lifespan must be between 1 hour and 5 years (43,800 hours).");
+  }
+  const createdMs = new Date(baseIso).getTime();
+  const unlockMs = unlockAtUtc ? new Date(unlockAtUtc).getTime() : NaN;
+  const anchorMs = Number.isFinite(unlockMs) && unlockMs > createdMs ? unlockMs : createdMs;
+  if (!Number.isFinite(anchorMs)) {
+    throw new Error("Invalid timestamp for expiry calculation.");
+  }
+  return new Date(anchorMs + hours * 3600 * 1000).toISOString();
+}
+
+export function evaluateCapacityAndExpiry(rule, nowUtc = new Date(), existingDiscovery = null) {
+  if (!rule) return { available: true, remainingListeners: null };
+
+  if (rule.expiresAtUtc) {
+    const expMs = new Date(rule.expiresAtUtc).getTime();
+    if (Number.isFinite(expMs) && nowUtc.getTime() >= expMs) {
+      return {
+        available: false,
+        expired: true,
+        maxed: false,
+        reason: "vem_expired",
+        message: "This vem's active window ended and its server recording is queued for deletion.",
+      };
+    }
+  }
+
+  const maxListeners = rule.maxListeners !== null && rule.maxListeners !== undefined ? Number(rule.maxListeners) : null;
+  const count = Number(rule.listenerCount || 0);
+  if (maxListeners !== null && Number.isFinite(maxListeners) && count >= maxListeners && !existingDiscovery?.unlockedAt) {
+    return {
+      available: false,
+      expired: false,
+      maxed: true,
+      remainingListeners: 0,
+      reason: "listener_limit_reached",
+      message: `All ${maxListeners} listener spot${maxListeners === 1 ? "" : "s"} for this vem have already been claimed.`,
+    };
+  }
+
+  return {
+    available: true,
+    expired: false,
+    maxed: false,
+    remainingListeners: maxListeners !== null ? Math.max(0, maxListeners - count) : null,
+  };
+}
+
+export function isEligibleForAutoPurge(rule, capsule, nowUtc = new Date()) {
+  if (!capsule || capsule.isDemo || capsule.underUrgentReview) return null;
+  if (rule?.autoDeleteAfterExpiry === false) return null;
+
+  if (rule?.expiresAtUtc) {
+    const expMs = new Date(rule.expiresAtUtc).getTime();
+    if (Number.isFinite(expMs) && nowUtc.getTime() >= expMs) {
+      return "expired";
+    }
+  }
+
+  const maxL = rule?.maxListeners;
+  const count = Number(rule?.listenerCount || 0);
+  if (maxL !== null && maxL !== undefined && count >= maxL && rule?.lastUnlockedAt) {
+    // Allow 10 minutes grace for the final listener's playback before removing files
+    const graceMs = 10 * 60 * 1000;
+    const lastMs = new Date(rule.lastUnlockedAt).getTime();
+    if (Number.isFinite(lastMs) && nowUtc.getTime() - lastMs >= graceMs) {
+      return "listener_limit_completed";
+    }
+  }
+
+  return null;
+}
+
 /**
  * Authoritative server-side unlock evaluator.
  * Preserves unlocked state once legitimately unlocked for the user (`existingDiscovery.unlockedAt`).
@@ -319,6 +398,18 @@ export function evaluateUnlockRule(
 ) {
   if (!rule || !rule.unlockType) {
     return { unlocked: false, reason: "invalid_rule", message: "Unlock rule missing." };
+  }
+
+  const capCheck = evaluateCapacityAndExpiry(rule, nowUtc, existingDiscovery);
+  if (!capCheck.available) {
+    return {
+      unlocked: false,
+      preservedFromDiscovery: false,
+      reason: capCheck.reason,
+      message: capCheck.message,
+      expired: capCheck.expired,
+      maxed: capCheck.maxed,
+    };
   }
 
   // Preserve previously unlocked access unless a hard future-date rule was never met

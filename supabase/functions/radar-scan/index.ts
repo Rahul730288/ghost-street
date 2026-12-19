@@ -4,6 +4,7 @@ import {
   createServiceClient,
   getAuthenticatedUser,
   haversineDistanceMeters,
+  purgeExpiredOrCompletedCapsules,
   toCoarseSector,
   toDistanceBand,
 } from "../_shared/domain.ts";
@@ -27,7 +28,9 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: `GPS accuracy ±${Math.round(accuracy)}m exceeds 65m threshold.` }, 422);
   }
 
-  // Sliding-window DB rate limit (24 scans / minute)
+  // Lazy server cleanup for expired/maxed non-demo items
+  await purgeExpiredOrCompletedCapsules(admin, 20).catch(() => {});
+
   const subjectKey = profile ? `radar:${profile.id}` : `radar:anon`;
   const oneMinuteAgo = new Date(Date.now() - 60_000).toISOString();
   const { data: rl } = await admin.from("radar_rate_limits").select("*").eq("subject_key", subjectKey).maybeSingle();
@@ -45,7 +48,7 @@ Deno.serve(async (req) => {
     .select(`
       id, title, category, is_demo, creator_id,
       capsule_locations!inner(latitude, longitude, radius_meters, timezone, safety_status),
-      capsule_unlock_rules!inner(unlock_type, unlock_at_utc, weather_condition),
+      capsule_unlock_rules!inner(unlock_type, unlock_at_utc, weather_condition, max_listeners, listener_count, expires_at_utc, auto_delete_after_expiry),
       profiles!inner(account_status)
     `)
     .eq("status", "published")
@@ -55,10 +58,32 @@ Deno.serve(async (req) => {
 
   if (error) return jsonResponse({ error: error.message }, 500);
 
+  const nowMs = Date.now();
   const signals = [];
   for (const row of rows ?? []) {
     if (row.profiles?.account_status !== "active") continue;
-    const loc = row.capsule_locations;
+    const rule = Array.isArray(row.capsule_unlock_rules) ? row.capsule_unlock_rules[0] : row.capsule_unlock_rules;
+    const loc = Array.isArray(row.capsule_locations) ? row.capsule_locations[0] : row.capsule_locations;
+    if (!loc || !rule) continue;
+
+    // Hide expired vems immediately
+    if (rule.expires_at_utc && nowMs >= new Date(rule.expires_at_utc).getTime()) continue;
+
+    const maxL = rule.max_listeners ?? null;
+    const curL = Number(rule.listener_count || 0);
+
+    // Check if caller already discovered/unlocked this capsule
+    const { data: existingDisc } = profile
+      ? await admin
+          .from("capsule_discoveries")
+          .select("id, unlocked_at")
+          .eq("capsule_id", row.id)
+          .eq("user_id", profile.id)
+          .maybeSingle()
+      : { data: null };
+
+    if (maxL !== null && curL >= maxL && !existingDisc?.unlocked_at) continue;
+
     const dist = haversineDistanceMeters(lat, lon, loc.latitude, loc.longitude);
     const band = toDistanceBand(dist, loc.radius_meters || 25);
     if (band.state === "out_of_range") continue;
@@ -87,9 +112,13 @@ Deno.serve(async (req) => {
       signalStrength: band.signalStrength,
       state: band.state,
       withinDiscoveryRange: band.withinDiscoveryRange,
-      unlockType: row.capsule_unlock_rules?.unlock_type,
-      unlockAtUtc: row.capsule_unlock_rules?.unlock_at_utc,
-      weatherCondition: row.capsule_unlock_rules?.weather_condition,
+      unlockType: rule.unlock_type,
+      unlockAtUtc: rule.unlock_at_utc,
+      weatherCondition: rule.weather_condition,
+      maxListeners: maxL,
+      listenerCount: curL,
+      remainingListeners: maxL !== null ? Math.max(0, maxL - curL) : null,
+      expiresAtUtc: rule.expires_at_utc || null,
     });
   }
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Download, Lock, Shield, Trash2, User, CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
 import { ghostApi, type CapsuleDetail } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -108,8 +109,13 @@ export function MyCreatedCapsulesPage() {
   }
 
   async function handleDelete(id: string) {
-    await ghostApi.deleteCapsule(id);
-    await load();
+    try {
+      await ghostApi.deleteCapsule(id);
+      toast.success("Audio and vem data permanently deleted from server");
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete vem");
+    }
   }
 
   async function submitAppeal(e: React.FormEvent) {
@@ -152,15 +158,23 @@ export function MyCreatedCapsulesPage() {
                       {cap.moderationStatus.replace(/_/g, " ")}
                     </Badge>
                     <Badge variant="muted">{unlockTypeLabel(cap.unlockRule.unlockType, cap.unlockRule.weatherCondition)}</Badge>
+                    <Badge variant="cobalt">
+                      Listens: {cap.unlockRule.listenerCount || 0} / {cap.unlockRule.maxListeners || "∞"}
+                    </Badge>
+                    {cap.unlockRule.expiresAtUtc && (
+                      <Badge variant="rust">
+                        Expires {new Date(cap.unlockRule.expiresAtUtc).toLocaleDateString()}
+                      </Badge>
+                    )}
                   </div>
-                  <span className="text-xs font-mono-tech text-[#8E9289]">ID: {cap.id.slice(0, 8)}</span>
+                  <span className="text-xs text-[var(--ink-muted)]">ID: {cap.id.slice(0, 8)}</span>
                 </div>
                 <CardTitle className="pt-1">{cap.title}</CardTitle>
                 <CardDescription>{cap.description}</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3 text-xs">
                 {cap.latestModerationReview && (
-                  <p className="rounded border border-[#262A27] bg-[#0A0B0A] p-2.5 text-[#E5A93B]">
+                  <p className="rounded-xl bg-[var(--bg-subtle)] p-2.5 text-[var(--ink-primary)]">
                     Moderator note ({cap.latestModerationReview.decision}): {cap.latestModerationReview.reason}
                   </p>
                 )}
@@ -180,8 +194,8 @@ export function MyCreatedCapsulesPage() {
                       Appeal Decision
                     </Button>
                   )}
-                  <Button type="button" size="sm" variant="ghost" onClick={() => void handleDelete(cap.id)}>
-                    <Trash2 className="h-3.5 w-3.5 text-[#F28C82]" /> Delete
+                  <Button type="button" size="sm" variant="destructive" onClick={() => void handleDelete(cap.id)}>
+                    <Trash2 className="h-3.5 w-3.5" /> Delete from Server
                   </Button>
                 </div>
               </CardContent>

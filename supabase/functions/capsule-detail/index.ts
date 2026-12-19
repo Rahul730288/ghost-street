@@ -47,13 +47,30 @@ Deno.serve(async (req) => {
         .maybeSingle()
     : { data: null };
 
-  const rule = cap.capsule_unlock_rules;
+  const rule = Array.isArray(cap.capsule_unlock_rules) ? cap.capsule_unlock_rules[0] : cap.capsule_unlock_rules;
   const now = new Date();
   let unlocked = Boolean(discovery?.unlocked_at);
   let reason = unlocked ? "previously_unlocked" : "locked";
   let message = "Locked.";
+  let expired = false;
+  let maxed = false;
 
-  if (!unlocked) {
+  if (rule?.expires_at_utc && now.getTime() >= new Date(rule.expires_at_utc).getTime()) {
+    unlocked = false;
+    expired = true;
+    reason = "vem_expired";
+    message = "This vem's active lifespan has ended and its server audio is queued for deletion.";
+  } else if (
+    rule?.max_listeners !== null &&
+    rule?.max_listeners !== undefined &&
+    (rule?.listener_count || 0) >= rule.max_listeners &&
+    !discovery?.unlocked_at
+  ) {
+    unlocked = false;
+    maxed = true;
+    reason = "listener_limit_reached";
+    message = `All ${rule.max_listeners} listener spots have been claimed.`;
+  } else if (!unlocked) {
     if (rule.unlock_type === "always") {
       unlocked = true;
       reason = "open_capsule";
@@ -83,12 +100,12 @@ Deno.serve(async (req) => {
       unlocked = sMin <= eMin ? cur >= sMin && cur < eMin : cur >= sMin || cur < eMin;
       reason = unlocked ? "time_window_active" : "outside_time_window";
       message = unlocked
-        ? `Night-window active (${rule.start_time}–${rule.end_time}).`
+        ? `Custom hours active (${rule.start_time}–${rule.end_time}).`
         : `Sealed until ${rule.start_time} – ${rule.end_time} (${rule.timezone}).`;
     } else if (rule.unlock_type === "weather") {
       unlocked = false;
       reason = "weather_check_required";
-      message = `Click "Verify Unlock on Server" to check live ${rule.weather_condition} observation.`;
+      message = `Click "Check & Unlock" to check live ${rule.weather_condition} weather here.`;
     }
   } else {
     message = "Previously unlocked for your account.";
@@ -126,7 +143,7 @@ Deno.serve(async (req) => {
             mimeType: cap.capsule_audio.mime_type,
             fileSizeBytes: cap.capsule_audio.file_size_bytes,
           }
-        : { durationSeconds: 6, mimeType: "audio/wav", fileSizeBytes: 192044 },
+        : { durationSeconds: 5, mimeType: "audio/wav", fileSizeBytes: 80044 },
       unlockRule: {
         unlockType: rule.unlock_type,
         startTime: rule.start_time,
@@ -135,11 +152,19 @@ Deno.serve(async (req) => {
         weatherCondition: rule.weather_condition,
         unlockAtUtc: rule.unlock_at_utc,
         unlockTimezone: rule.unlock_timezone,
+        maxListeners: rule.max_listeners ?? null,
+        listenerCount: Number(rule.listener_count || 0),
+        activeDurationHours: rule.active_duration_hours ?? null,
+        expiresAtUtc: rule.expires_at_utc ?? null,
+        autoDeleteAfterExpiry: rule.auto_delete_after_expiry !== false,
+        lastUnlockedAt: rule.last_unlocked_at ?? null,
       },
       unlockEvaluation: {
         unlocked,
         reason,
         message,
+        expired,
+        maxed,
         unlockAtUtc: rule.unlock_at_utc,
         unlockTimezone: rule.unlock_timezone,
       },

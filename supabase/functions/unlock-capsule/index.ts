@@ -42,12 +42,18 @@ function buildDemoWavBase64Url(seedStr: string) {
   writeStr(36, "data");
   view.setUint32(40, dataSize, true);
 
-  const baseFreq = 196 + ((seedStr.charCodeAt(seedStr.length - 1) || 48) % 6) * 28;
+  const notes = [261.63, 329.63, 392.0, 523.25];
+  const baseFreq = notes[(seedStr.charCodeAt(seedStr.length - 1) || 0) % notes.length];
   for (let i = 0; i < numSamples; i++) {
     const t = i / sampleRate;
-    const env = Math.min(1, t / 0.3) * Math.min(1, (durationSeconds - t) / 0.4);
-    const wave = 0.5 * Math.sin(2 * Math.PI * baseFreq * t) + 0.3 * Math.sin(2 * Math.PI * baseFreq * 1.5 * t);
-    view.setInt16(44 + i * 2, Math.round(wave * env * 12000), true);
+    const step = Math.floor(t * 2) % 3;
+    const chordF = baseFreq * (step === 0 ? 1 : step === 1 ? 1.25 : 1.5);
+    const env = Math.min(1, t / 0.25) * Math.min(1, (durationSeconds - t) / 0.45);
+    const wave =
+      0.42 * Math.sin(2 * Math.PI * chordF * t) +
+      0.28 * Math.sin(2 * Math.PI * baseFreq * 2 * t) +
+      0.16 * Math.sin(2 * Math.PI * chordF * 0.5 * t);
+    view.setInt16(44 + i * 2, Math.round(wave * env * 13500), true);
   }
   let bin = "";
   for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
@@ -71,7 +77,6 @@ Deno.serve(async (req) => {
 
   if (!cap) return jsonResponse({ error: "Capsule not found" }, 404);
 
-  // Non-demo capsules require authenticated user
   if (!cap.is_demo && !profile) {
     return jsonResponse({ error: "Authentication required" }, 401);
   }
@@ -92,12 +97,43 @@ Deno.serve(async (req) => {
         .maybeSingle()
     : { data: null };
 
+  const now = new Date();
+  const rule = Array.isArray(cap.capsule_unlock_rules) ? cap.capsule_unlock_rules[0] : cap.capsule_unlock_rules;
+
+  if (!isOwnerOrMod && rule?.expires_at_utc && now.getTime() >= new Date(rule.expires_at_utc).getTime()) {
+    return jsonResponse(
+      {
+        serverNowUtc: now.toISOString(),
+        unlocked: false,
+        reason: "vem_expired",
+        error: "This vem's active lifespan ended and its data is scheduled for removal.",
+      },
+      410
+    );
+  }
+
+  if (
+    !isOwnerOrMod &&
+    rule?.max_listeners !== null &&
+    rule?.max_listeners !== undefined &&
+    (rule?.listener_count || 0) >= rule.max_listeners &&
+    !discovery?.unlocked_at
+  ) {
+    return jsonResponse(
+      {
+        serverNowUtc: now.toISOString(),
+        unlocked: false,
+        reason: "listener_limit_reached",
+        error: `All ${rule.max_listeners} listener spots have already been claimed.`,
+      },
+      410
+    );
+  }
+
   if (!isOwnerOrMod && !discovery && !cap.is_demo) {
     return jsonResponse({ error: "Discover within 25m on the radar before unlocking" }, 403);
   }
 
-  const now = new Date();
-  const rule = cap.capsule_unlock_rules;
   let unlocked = Boolean(discovery?.unlocked_at) || isOwnerOrMod;
   let reason = unlocked ? "previously_unlocked" : "locked";
   let message = unlocked ? "Unlocked." : "Unlock conditions not yet met.";
@@ -111,7 +147,7 @@ Deno.serve(async (req) => {
       unlocked = evaluateWindowServer(rule.start_time, rule.end_time, rule.timezone, now);
       reason = unlocked ? "time_window_active" : "outside_time_window";
       message = unlocked
-        ? "Night window active."
+        ? `Window active (${rule.start_time}–${rule.end_time}).`
         : `Sealed until ${rule.start_time} – ${rule.end_time} (${rule.timezone}).`;
     } else if (["one_year", "three_year", "custom_date"].includes(rule.unlock_type)) {
       const target = new Date(rule.unlock_at_utc);
@@ -123,8 +159,8 @@ Deno.serve(async (req) => {
       if (provider === "disabled") {
         return jsonResponse({ unlocked: false, reason: "weather_unavailable", error: "Weather verification temporarily unavailable." }, 403);
       }
-      const loc = cap.capsule_locations;
-      const ua = Deno.env.get("WEATHER_USER_AGENT") ?? "GhostStreet/1.0";
+      const loc = Array.isArray(cap.capsule_locations) ? cap.capsule_locations[0] : cap.capsule_locations;
+      const ua = Deno.env.get("WEATHER_USER_AGENT") ?? "Vanrah/1.0";
       const metarRes = await fetch(
         `https://aviationweather.gov/api/data/metar?bbox=${loc.latitude - 0.65},${loc.longitude - 0.65},${loc.latitude + 0.65},${loc.longitude + 0.65}&format=json`,
         { headers: { "User-Agent": ua } }
@@ -136,7 +172,7 @@ Deno.serve(async (req) => {
       const first = Array.isArray(stations) ? stations[0] : null;
       const wx = `${first?.wxString ?? ""} ${first?.rawOb ?? ""}`.toUpperCase();
       const isTs = /(^|\s)[+-]?(TS)(\w*)(\s|$)/.test(wx);
-      const isRain = /(^|\s)[+-]?(SH|TS|FZ)?(RA|DZ|GR|GS)(\s|$)/.test(wx);
+      const isRain = /(^|\s)[+-]?(SH|TS|FZ)?(RA|GR|GS)(\s|$)/.test(wx);
       const isDz = /(^|\s)[+-]?(FZ)?(DZ)(\s|$)/.test(wx);
       const isFog = /(^|\s)[+-]?(MI|BC|PR|DR|BL|FZ)?(FG|BR|HZ)(\s|$)/.test(wx);
       const isClouds = /(^|\s)(BKN|OVC)\d{3}(\s|$)/.test(wx);
@@ -157,11 +193,27 @@ Deno.serve(async (req) => {
     return jsonResponse({ serverNowUtc: now.toISOString(), unlocked: false, reason, error: message }, 403);
   }
 
-  if (discovery && !discovery.unlocked_at) {
+  // Record first unlock & increment distinct listener counter cleanly
+  if (discovery && !discovery.unlocked_at && !isOwnerOrMod) {
+    const nextCount = Number(rule?.listener_count || 0) + 1;
+    let query = admin
+      .from("capsule_unlock_rules")
+      .update({ listener_count: nextCount, last_unlocked_at: now.toISOString() })
+      .eq("capsule_id", capsuleId);
+    if (rule?.max_listeners !== null && rule?.max_listeners !== undefined) {
+      query = query.lt("listener_count", rule.max_listeners);
+    }
+    const { data: updatedRule } = await query.select("listener_count").maybeSingle();
+    if (rule?.max_listeners !== null && rule?.max_listeners !== undefined && !updatedRule) {
+      return jsonResponse({ unlocked: false, reason: "listener_limit_reached", error: "Last listener spot was just claimed." }, 410);
+    }
+    await admin.from("capsule_discoveries").update({ unlocked_at: now.toISOString() }).eq("id", discovery.id);
+  } else if (discovery && !discovery.unlocked_at) {
     await admin.from("capsule_discoveries").update({ unlocked_at: now.toISOString() }).eq("id", discovery.id);
   }
 
-  const audioPath = cap.capsule_audio?.storage_path;
+  const audio = Array.isArray(cap.capsule_audio) ? cap.capsule_audio[0] : cap.capsule_audio;
+  const audioPath = audio?.storage_path;
   let signedAudioUrl: string | null = null;
   if (audioPath) {
     const { data: signed } = await admin.storage.from("capsule-audio-private").createSignedUrl(audioPath, 120);

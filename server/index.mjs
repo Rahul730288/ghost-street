@@ -20,7 +20,10 @@ import {
 import { buildQrPayloadUrl, extractQrTokenFromScan, QR_PREFIX } from "../shared/qr.js";
 import {
   computeAnniversaryUnlockUtc,
+  computeExpiryUtc,
+  evaluateCapacityAndExpiry,
   evaluateUnlockRule,
+  isEligibleForAutoPurge,
   isValidTimeZone,
   validateCustomUnlockInput,
 } from "../shared/unlock.js";
@@ -236,6 +239,40 @@ export async function createGhostServer(options = {}) {
     };
     await store.persist();
     return status;
+  }
+
+  async function purgeExpiredOrCompletedCapsules(nowUtc = new Date()) {
+    const surviving = [];
+    let purgedCount = 0;
+    let freedBytes = 0;
+    for (const c of store.data.capsules) {
+      const reason = isEligibleForAutoPurge(c.unlockRule, c, nowUtc);
+      if (reason) {
+        if (c.audio?.storagePath) {
+          freedBytes += Number(c.audio.fileSizeBytes || 0);
+          await store.deleteAudioFile(c.audio.storagePath);
+        }
+        store.data.discoveries = store.data.discoveries.filter((d) => d.capsuleId !== c.id);
+        store.data.hints = store.data.hints.filter((h) => h.capsuleId !== c.id);
+        purgedCount += 1;
+        store.data.auditLogs.unshift({
+          id: crypto.randomUUID(),
+          actorId: null,
+          action: "capsule_auto_purged",
+          entityType: "capsule",
+          entityId: c.id,
+          metadata: { reason, freedBytes: c.audio?.fileSizeBytes || 0 },
+          createdAt: nowUtc.toISOString(),
+        });
+      } else {
+        surviving.push(c);
+      }
+    }
+    if (purgedCount > 0) {
+      store.data.capsules = surviving;
+      await store.persist();
+    }
+    return { purgedCount, freedBytes };
   }
 
   function sanitizeCapsulePublic(capsule, { viewerProfile, discovery, unlockEvaluation, approvedHints }) {
@@ -537,6 +574,7 @@ export async function createGhostServer(options = {}) {
         }
 
         const nowUtc = new Date();
+        await purgeExpiredOrCompletedCapsules(nowUtc);
         const blockedCreatorIds = new Set(
           user
             ? store.data.userBlocks
@@ -552,6 +590,14 @@ export async function createGhostServer(options = {}) {
           const creator = store.data.profiles.find((p) => p.id === capsule.creatorId);
           if (!isCapsulePubliclyDiscoverable(capsule, creator)) continue;
           if (!capsule.location) continue;
+
+          const existingDiscovery = user
+            ? store.data.discoveries.find(
+                (d) => d.capsuleId === capsule.id && d.userId === user.id
+              )
+            : null;
+          const capCheck = evaluateCapacityAndExpiry(capsule.unlockRule, nowUtc, existingDiscovery);
+          if (!capCheck.available) continue;
 
           const distance = haversineDistanceMeters(
             lat,
@@ -571,11 +617,7 @@ export async function createGhostServer(options = {}) {
           );
           const sector = toCoarseDirectionSector(bearing);
 
-          let discovery = user
-            ? store.data.discoveries.find(
-                (d) => d.capsuleId === capsule.id && d.userId === user.id
-              )
-            : null;
+          let discovery = existingDiscovery;
 
           // Record proximity discovery server-side ONLY if genuinely within discovery range
           if (band.withinDiscoveryRange && user && !discovery) {
@@ -611,6 +653,10 @@ export async function createGhostServer(options = {}) {
             unlockType: capsule.unlockRule.unlockType,
             unlockAtUtc: capsule.unlockRule.unlockAtUtc,
             weatherCondition: capsule.unlockRule.weatherCondition,
+            maxListeners: capsule.unlockRule.maxListeners ?? null,
+            listenerCount: Number(capsule.unlockRule.listenerCount || 0),
+            remainingListeners: capCheck.remainingListeners,
+            expiresAtUtc: capsule.unlockRule.expiresAtUtc ?? null,
             hintPreview: approvedHints[0] || null,
           });
         }
@@ -712,7 +758,27 @@ export async function createGhostServer(options = {}) {
         }
 
         const nowUtc = new Date();
+        await purgeExpiredOrCompletedCapsules(nowUtc);
         const nowIso = nowUtc.toISOString();
+
+        let maxListeners = null;
+        if (body.maxListeners !== null && body.maxListeners !== undefined && body.maxListeners !== "") {
+          const parsedMax = Math.floor(Number(body.maxListeners));
+          if (!Number.isFinite(parsedMax) || parsedMax < 1 || parsedMax > 10000) {
+            return sendJson(res, 400, { error: "Listener limit must be between 1 and 10,000." });
+          }
+          maxListeners = parsedMax;
+        }
+
+        let activeDurationHours = null;
+        if (body.activeDurationHours !== null && body.activeDurationHours !== undefined && body.activeDurationHours !== "") {
+          const parsedHrs = Math.floor(Number(body.activeDurationHours));
+          if (!Number.isFinite(parsedHrs) || parsedHrs < 1 || parsedHrs > 43800) {
+            return sendJson(res, 400, { error: "Active lifespan must be between 1 hour and 43,800 hours (5 years)." });
+          }
+          activeDurationHours = parsedHrs;
+        }
+
         let unlockRule = {
           unlockType,
           startTime: null,
@@ -722,6 +788,12 @@ export async function createGhostServer(options = {}) {
           unlockAtUtc: null,
           unlockTimezone: timezone,
           requireRevisitAfterUnlock: Boolean(body.requireRevisitAfterUnlock),
+          maxListeners,
+          listenerCount: 0,
+          activeDurationHours,
+          expiresAtUtc: null,
+          autoDeleteAfterExpiry: body.autoDeleteAfterExpiry !== false,
+          lastUnlockedAt: null,
         };
 
         if (unlockType === "time_window") {
@@ -762,6 +834,8 @@ export async function createGhostServer(options = {}) {
         } else if (unlockType !== "always") {
           return sendJson(res, 400, { error: "Unsupported unlock type." });
         }
+
+        unlockRule.expiresAtUtc = computeExpiryUtc(nowIso, unlockRule.unlockAtUtc, activeDurationHours);
 
         const textScreen = runIntakeTextScreen(title, description, hintText);
         const capsuleId = crypto.randomUUID();
@@ -1022,9 +1096,20 @@ export async function createGhostServer(options = {}) {
           return sendJson(res, 403, { error: "Capsule is not approved for public playback." });
         }
 
+        const nowUtc = new Date();
         const discovery = user
           ? store.data.discoveries.find((d) => d.capsuleId === capsule.id && d.userId === user.id)
           : null;
+
+        const capCheck = evaluateCapacityAndExpiry(capsule.unlockRule, nowUtc, discovery);
+        if (!isOwnerOrMod && !capCheck.available) {
+          return sendJson(res, 410, {
+            serverNowUtc: nowUtc.toISOString(),
+            unlocked: false,
+            reason: capCheck.reason,
+            error: capCheck.message,
+          });
+        }
 
         // Public non-owner must have discovered the capsule via proximity or QR (unless creator/mod)
         if (!isOwnerOrMod && !discovery && !capsule.isDemo) {
@@ -1042,7 +1127,6 @@ export async function createGhostServer(options = {}) {
           );
         }
 
-        const nowUtc = new Date();
         const evaluation = evaluateUnlockRule(capsule.unlockRule, {
           nowUtc,
           weatherStatus,
@@ -1051,10 +1135,14 @@ export async function createGhostServer(options = {}) {
 
         if (evaluation.unlocked && discovery && !discovery.unlockedAt) {
           discovery.unlockedAt = nowUtc.toISOString();
+          if (!isOwnerOrMod) {
+            capsule.unlockRule.listenerCount = Number(capsule.unlockRule.listenerCount || 0) + 1;
+            capsule.unlockRule.lastUnlockedAt = nowUtc.toISOString();
+          }
           await store.persist();
         }
 
-        return sendJson(res, evaluation.unlocked ? 200 : 403, {
+        return sendJson(res, evaluation.unlocked ? 200 : evaluation.expired || evaluation.maxed ? 410 : 403, {
           serverNowUtc: nowUtc.toISOString(),
           unlockEvaluation: evaluation,
           audioAuthorized: evaluation.unlocked,
@@ -1084,6 +1172,14 @@ export async function createGhostServer(options = {}) {
 
           if (!discovery && !capsule.isDemo) {
             return sendJson(res, 403, { error: "Discover this capsule on the radar before playback." });
+          }
+
+          const streamCapCheck = evaluateCapacityAndExpiry(capsule.unlockRule, new Date(), discovery);
+          if (!streamCapCheck.available) {
+            return sendJson(res, 410, {
+              error: streamCapCheck.message,
+              reason: streamCapCheck.reason,
+            });
           }
 
           let weatherStatus = null;
@@ -1426,6 +1522,7 @@ export async function createGhostServer(options = {}) {
           "/api/admin/export-db",
           "/api/admin/launch-zones",
           "/api/admin/overview",
+          "/api/admin/purge-expired",
         ];
         if (adminOnlyRoutes.includes(pathname) || pathname.startsWith("/api/admin/users/")) {
           if (!isAdmin(user)) {
@@ -1435,9 +1532,24 @@ export async function createGhostServer(options = {}) {
           return sendJson(res, 403, { error: "Moderator or administrator privileges required." });
         }
 
+        if (method === "POST" && pathname === "/api/admin/purge-expired") {
+          const purged = await purgeExpiredOrCompletedCapsules(new Date());
+          return sendJson(res, 200, purged);
+        }
+
         if (method === "GET" && pathname === "/api/admin/overview") {
           const storage = await store.computeStorageStats();
           const capsules = store.data.capsules;
+          const nowMs = Date.now();
+          const expiredOrMaxed = capsules.filter((c) => {
+            if (c.isDemo) return false;
+            const exp = c.unlockRule?.expiresAtUtc && nowMs >= new Date(c.unlockRule.expiresAtUtc).getTime();
+            const maxed =
+              c.unlockRule?.maxListeners !== null &&
+              c.unlockRule?.maxListeners !== undefined &&
+              Number(c.unlockRule?.listenerCount || 0) >= c.unlockRule.maxListeners;
+            return Boolean(exp || maxed);
+          }).length;
           return sendJson(res, 200, {
             serverNowUtc: new Date().toISOString(),
             stats: {
@@ -1448,6 +1560,7 @@ export async function createGhostServer(options = {}) {
               totalDiscoveries: store.data.discoveries.length,
               openReports: store.data.reports.filter((r) => r.status === "open" || r.status === "urgent_quarantine").length,
               pendingHints: store.data.hints.filter((h) => h.moderationStatus === "pending_moderation").length,
+              expiredOrMaxed,
             },
             storage,
             recentReports: store.data.reports.slice(-10).reverse(),

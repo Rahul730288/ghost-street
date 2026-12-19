@@ -7,6 +7,7 @@ import {
   Flag,
   HardDrive,
   ShieldAlert,
+  Trash2,
   UserX,
   XCircle,
 } from "lucide-react";
@@ -358,6 +359,12 @@ export function AdminDashboardPage() {
     setStatusMsg("Database JSON snapshot downloaded.");
   }
 
+  async function handlePurgeExpired() {
+    const res = await ghostApi.purgeExpiredCapsules();
+    setStatusMsg(`Purged ${res.purgedCount} expired/completed vem(s) and freed ${formatBytes(res.freedBytes)}.`);
+    await load();
+  }
+
   async function handleCreateZone(e: React.FormEvent) {
     e.preventDefault();
     await ghostApi.createLaunchZone({
@@ -380,10 +387,16 @@ export function AdminDashboardPage() {
           <Badge variant="amber">Administrator Operations</Badge>
           <h1 className="font-editorial text-4xl">Admin Dashboard</h1>
         </div>
-        <Button type="button" variant="outline" onClick={() => void handleExportDb()}>
-          <Download className="h-4 w-4" />
-          Export Full Database Backup (JSON)
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="destructive" onClick={() => void handlePurgeExpired()}>
+            <Trash2 className="h-4 w-4" />
+            Purge Expired &amp; Completed
+          </Button>
+          <Button type="button" variant="outline" onClick={() => void handleExportDb()}>
+            <Download className="h-4 w-4" />
+            Export Full Database Backup (JSON)
+          </Button>
+        </div>
       </div>
 
       {statusMsg && <p className="text-xs text-[#7FA650]">{statusMsg}</p>}

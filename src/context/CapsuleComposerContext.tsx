@@ -29,6 +29,9 @@ export interface CapsuleDraftState {
   timerHours: number;
   timerMinutes: number;
   requireRevisitAfterUnlock: boolean;
+  maxListeners: number | null;
+  activeDurationHours: number | null;
+  autoDeleteAfterExpiry: boolean;
   isSyntheticAudio: boolean;
   syntheticDisclosure: string;
   rightsConsentConfirmed: boolean;
@@ -67,6 +70,9 @@ const defaultDraft: CapsuleDraftState = {
   timerHours: 0,
   timerMinutes: 0,
   requireRevisitAfterUnlock: false,
+  maxListeners: 25,
+  activeDurationHours: 168,
+  autoDeleteAfterExpiry: true,
   isSyntheticAudio: false,
   syntheticDisclosure: "",
   rightsConsentConfirmed: false,

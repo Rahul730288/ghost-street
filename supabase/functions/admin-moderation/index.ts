@@ -1,5 +1,9 @@
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
-import { createServiceClient, getAuthenticatedUser } from "../_shared/domain.ts";
+import {
+  createServiceClient,
+  getAuthenticatedUser,
+  purgeExpiredOrCompletedCapsules,
+} from "../_shared/domain.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -13,18 +17,34 @@ Deno.serve(async (req) => {
 
   const body = await req.json();
 
+  if (body.action === "purge_expired") {
+    if (actor.role !== "admin") return jsonResponse({ error: "Admin role required" }, 403);
+    const res = await purgeExpiredOrCompletedCapsules(admin, 200);
+    return jsonResponse(res);
+  }
+
   if (body.action === "overview") {
     if (actor.role !== "admin") return jsonResponse({ error: "Admin role required" }, 403);
-    const [{ data: capsules }, { data: discoveries }, { data: reports }, { data: hints }, { data: zones }, { data: profiles }, { data: audios }] =
+    const [{ data: capsules }, { data: discoveries }, { data: reports }, { data: hints }, { data: zones }, { data: profiles }, { data: audios }, { data: rules }] =
       await Promise.all([
-        admin.from("capsules").select("id, status, moderation_status"),
+        admin.from("capsules").select("id, status, moderation_status, is_demo"),
         admin.from("capsule_discoveries").select("id", { count: "exact", head: true }),
         admin.from("reports").select("*").order("created_at", { ascending: false }).limit(15),
         admin.from("capsule_hints").select("id").eq("moderation_status", "pending_moderation"),
         admin.from("launch_zones").select("*"),
         admin.from("profiles").select("id, display_name, role, account_status, adult_confirmed, audio_consent_default, location_consent_granted, weather_lookup_consent, created_at"),
         admin.from("capsule_audio").select("file_size_bytes"),
+        admin.from("capsule_unlock_rules").select("capsule_id, max_listeners, listener_count, expires_at_utc"),
       ]);
+
+    const nowMs = Date.now();
+    const expiredOrMaxed = (rules ?? []).filter((r) => {
+      const cap = (capsules ?? []).find((c) => c.id === r.capsule_id);
+      if (!cap || cap.is_demo) return false;
+      const exp = r.expires_at_utc && nowMs >= new Date(r.expires_at_utc).getTime();
+      const maxed = r.max_listeners !== null && r.max_listeners !== undefined && (r.listener_count || 0) >= r.max_listeners;
+      return Boolean(exp || maxed);
+    }).length;
 
     const totalBytes = (audios ?? []).reduce((acc, row) => acc + (row.file_size_bytes || 0), 0);
     const freeLimitBytes = 1024 * 1024 * 1024;
@@ -38,6 +58,7 @@ Deno.serve(async (req) => {
         totalDiscoveries: discoveries ?? 0,
         openReports: (reports ?? []).filter((r) => ["open", "urgent_quarantine"].includes(r.status)).length,
         pendingHints: (hints ?? []).length,
+        expiredOrMaxed,
       },
       storage: {
         totalBytes,

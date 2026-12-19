@@ -22,6 +22,94 @@ export async function getAuthenticatedUser(req: Request, adminClient: ReturnType
   return profile ?? null;
 }
 
+export function computeExpiryIso(
+  baseIso: string,
+  unlockAtUtc: string | null,
+  activeDurationHours: number | null
+): string | null {
+  if (activeDurationHours === null || activeDurationHours === undefined) return null;
+  const hrs = Math.floor(Number(activeDurationHours));
+  if (!Number.isFinite(hrs) || hrs < 1 || hrs > 43800) return null;
+  const baseMs = new Date(baseIso).getTime();
+  const unlockMs = unlockAtUtc ? new Date(unlockAtUtc).getTime() : NaN;
+  const anchorMs = Number.isFinite(unlockMs) && unlockMs > baseMs ? unlockMs : baseMs;
+  return new Date(anchorMs + hrs * 3600 * 1000).toISOString();
+}
+
+export async function purgeExpiredOrCompletedCapsules(
+  adminClient: ReturnType<typeof createServiceClient>,
+  limit = 40
+): Promise<{ purgedCount: number; freedBytes: number }> {
+  const nowMs = Date.now();
+  const graceMs = 10 * 60 * 1000;
+
+  const { data: candidates, error } = await adminClient
+    .from("capsules")
+    .select(
+      "id, creator_id, is_demo, under_urgent_review, capsule_audio(storage_path, file_size_bytes), capsule_unlock_rules(max_listeners, listener_count, expires_at_utc, auto_delete_after_expiry, last_unlocked_at)"
+    )
+    .eq("is_demo", false)
+    .eq("under_urgent_review", false)
+    .limit(limit * 3);
+
+  if (error || !candidates) return { purgedCount: 0, freedBytes: 0 };
+
+  const toPurge: Array<{ id: string; path?: string; bytes: number; reason: string }> = [];
+  for (const row of candidates) {
+    if (toPurge.length >= limit) break;
+    const rule = Array.isArray(row.capsule_unlock_rules) ? row.capsule_unlock_rules[0] : row.capsule_unlock_rules;
+    const audio = Array.isArray(row.capsule_audio) ? row.capsule_audio[0] : row.capsule_audio;
+    if (!rule || rule.auto_delete_after_expiry === false) continue;
+
+    let reason: string | null = null;
+    if (rule.expires_at_utc && nowMs >= new Date(rule.expires_at_utc).getTime()) {
+      reason = "expired";
+    } else if (
+      rule.max_listeners !== null &&
+      rule.max_listeners !== undefined &&
+      (rule.listener_count || 0) >= rule.max_listeners &&
+      rule.last_unlocked_at &&
+      nowMs - new Date(rule.last_unlocked_at).getTime() >= graceMs
+    ) {
+      reason = "listener_limit_completed";
+    }
+
+    if (reason) {
+      toPurge.push({
+        id: row.id,
+        path: audio?.storage_path,
+        bytes: Number(audio?.file_size_bytes || 0),
+        reason,
+      });
+    }
+  }
+
+  if (toPurge.length === 0) return { purgedCount: 0, freedBytes: 0 };
+
+  const storagePaths = toPurge.map((p) => p.path).filter((p): p is string => Boolean(p));
+  if (storagePaths.length > 0) {
+    await adminClient.storage.from("capsule-audio-private").remove(storagePaths);
+  }
+
+  const ids = toPurge.map((p) => p.id);
+  await adminClient.from("capsules").delete().in("id", ids);
+
+  for (const item of toPurge) {
+    await adminClient.from("audit_logs").insert({
+      actor_id: null,
+      action: "capsule_auto_purged",
+      entity_type: "capsule",
+      entity_id: item.id,
+      metadata: { reason: item.reason, freedBytes: item.bytes },
+    });
+  }
+
+  return {
+    purgedCount: toPurge.length,
+    freedBytes: toPurge.reduce((sum, p) => sum + p.bytes, 0),
+  };
+}
+
 export function haversineDistanceMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(lat2 - lat1);

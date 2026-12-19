@@ -280,9 +280,16 @@ export function RadarPage() {
                   <Badge variant={selectedSignal.withinDiscoveryRange ? "acid" : "rust"}>
                     {selectedSignal.coarseSector.label} · ~{selectedSignal.approxMeters}m
                   </Badge>
-                  <Badge variant="cobalt">
-                    {unlockTypeLabel(selectedSignal.unlockType, selectedSignal.weatherCondition)}
-                  </Badge>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge variant="cobalt">
+                      {unlockTypeLabel(selectedSignal.unlockType, selectedSignal.weatherCondition)}
+                    </Badge>
+                    {selectedSignal.maxListeners && (
+                      <Badge variant="amber">
+                        {selectedSignal.remainingListeners ?? selectedSignal.maxListeners}/{selectedSignal.maxListeners} spots left
+                      </Badge>
+                    )}
+                  </div>
                 </div>
                 <CardTitle className="pt-2 break-words">{selectedSignal.title}</CardTitle>
               </CardHeader>
@@ -340,7 +347,10 @@ export function RadarPage() {
                   </span>
                 </div>
                 <div className="mt-0.5 flex flex-wrap items-center justify-between gap-1 text-[11px] text-[var(--ink-secondary)]">
-                  <span>Direction: {sig.coarseSector.label}</span>
+                  <span>
+                    Direction: {sig.coarseSector.label}
+                    {sig.maxListeners ? ` · ${sig.remainingListeners ?? sig.maxListeners}/${sig.maxListeners} left` : ""}
+                  </span>
                   <span className={`truncate max-w-full font-semibold ${sig.withinDiscoveryRange ? "text-[#16A357]" : "text-[var(--ink-secondary)]"}`}>
                     {sig.withinDiscoveryRange ? "Ready to play" : unlockTypeLabel(sig.unlockType, sig.weatherCondition)}
                   </span>

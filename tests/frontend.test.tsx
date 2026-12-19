@@ -166,9 +166,13 @@ describe("Vanrah UI, Liquid 3D Vem Sphere, Story Guide & Flows", () => {
 
     fireEvent.click(screen.getByText("Live weather seal"));
     expect(screen.getByText(/Stamped with Live Sky/i)).toBeInTheDocument();
+
+    expect(screen.getByText("How many people can listen?")).toBeInTheDocument();
+    expect(screen.getByText("How long should this stay active?")).toBeInTheDocument();
+    expect(screen.getByText(/Auto-delete audio & data from server/i)).toBeInTheDocument();
   });
 
-  it("steps through the Locket-style VemStoryGuide cards cleanly", () => {
+  it("steps through the interactive 3-step Demo Session (Create, Upload & Auto-Delete, Hear Sample)", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <WorldProvider>
@@ -180,8 +184,10 @@ describe("Vanrah UI, Liquid 3D Vem Sphere, Story Guide & Flows", () => {
     expect(screen.getByText("A vem is a voice hidden at a real spot.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
     expect(screen.getByText("Three taps. Total control.")).toBeInTheDocument();
+    expect(screen.getByText("Auto-Deletes")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Next$/i }));
     expect(screen.getByText("Ready to hunt your first vem?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Hear Sample/i })).toBeInTheDocument();
   });
 
   it("protects Admin/Moderation routes and renders legal & capsule routes cleanly", async () => {

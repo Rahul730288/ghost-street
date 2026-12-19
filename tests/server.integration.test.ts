@@ -368,4 +368,161 @@ describe("Ghost Street HTTP API Security, Moderation & Unlock Integration", () =
     });
     expect(delOk.status).toBe(200);
   });
+
+  it("enforces maxListeners cap, deletes creator capsule & audio from server, and purges expired capsules", async () => {
+    const mkUser = async (email: string, name: string) => {
+      const r = await fetch(`${baseUrl}/api/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: "Password123!", displayName: name, adultConfirmed: true }),
+      });
+      return r.json();
+    };
+    const creator = await mkUser("limit-creator@example.com", "LimitCreator");
+    const listener1 = await mkUser("limit-l1@example.com", "ListenerOne");
+    const listener2 = await mkUser("limit-l2@example.com", "ListenerTwo");
+    const admin = (server as unknown as {
+      ghostContext: { store: { data: { profiles: Array<{ role: string }> } } };
+    }).ghostContext.store.data.profiles.find((p) => p.role === "admin");
+    expect(admin).toBeDefined();
+
+    // Log in as existing bootstrapped admin
+    const adminLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "admin@example.com", password: "AdminStrongPassword!" }),
+    });
+    const adminAuth = await adminLoginRes.json();
+
+    // Create a 1-listener secret vem with 24-hour active window
+    const cRes = await fetch(`${baseUrl}/api/capsules`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${creator.token}` },
+      body: JSON.stringify({
+        title: "One Listener Only",
+        description: "First visitor hears this then it locks.",
+        category: "secret_letters",
+        latitude: 12.9716,
+        longitude: 77.6412,
+        timezone: "Asia/Kolkata",
+        unlockType: "always",
+        maxListeners: 1,
+        activeDurationHours: 24,
+        autoDeleteAfterExpiry: true,
+        rightsConsentConfirmed: true,
+        publicLocationConfirmed: true,
+      }),
+    });
+    expect(cRes.status).toBe(201);
+    const { capsule } = await cRes.json();
+    expect(capsule.unlockRule.maxListeners).toBe(1);
+    expect(capsule.unlockRule.expiresAtUtc).toBeTruthy();
+
+    const wav = generateProceduralWavBuffer({ durationSeconds: 2 });
+    const up = await fetch(`${baseUrl}/api/capsules/${capsule.id}/audio`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${creator.token}`,
+        "Content-Type": "audio/wav",
+        "X-Audio-Duration": "2",
+      },
+      body: new Uint8Array(wav),
+    });
+    expect(up.status).toBe(200);
+
+    // Approve capsule
+    await fetch(`${baseUrl}/api/admin/moderation/${capsule.id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminAuth.token}` },
+      body: JSON.stringify({ decision: "approved", reason: "Approved 1-listener test" }),
+    });
+
+    // Listener 1 scans & unlocks (takes the 1/1 slot)
+    await fetch(`${baseUrl}/api/radar/scan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${listener1.token}` },
+      body: JSON.stringify({ latitude: 12.9716, longitude: 77.6412, accuracyMeters: 10, demoMode: false }),
+    });
+    const u1 = await fetch(`${baseUrl}/api/capsules/${capsule.id}/unlock`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${listener1.token}` },
+    });
+    expect(u1.status).toBe(200);
+
+    // Listener 2 scans (hidden because maxed!) and direct unlock attempt returns 410 Gone
+    const s2 = await fetch(`${baseUrl}/api/radar/scan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${listener2.token}` },
+      body: JSON.stringify({ latitude: 12.9716, longitude: 77.6412, accuracyMeters: 10, demoMode: false }),
+    });
+    const s2Json = await s2.json();
+    expect(s2Json.signals.some((s: { id: string }) => s.id === capsule.id)).toBe(false);
+
+    const u2 = await fetch(`${baseUrl}/api/capsules/${capsule.id}/unlock`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${listener2.token}` },
+    });
+    expect(u2.status).toBe(410);
+
+    // Fast-forward server expiry & run admin purge -> physically deletes audio file + DB row
+    const storedCap = (
+      server as unknown as {
+        ghostContext: { store: { data: { capsules: Array<{ id: string; unlockRule: { expiresAtUtc: string } }> } } };
+      }
+    ).ghostContext.store.data.capsules.find((x) => x.id === capsule.id)!;
+    storedCap.unlockRule.expiresAtUtc = "2020-01-01T00:00:00.000Z";
+
+    const purgeRes = await fetch(`${baseUrl}/api/admin/purge-expired`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${adminAuth.token}` },
+    });
+    expect(purgeRes.status).toBe(200);
+    const purgeJson = await purgeRes.json();
+    expect(purgeJson.purgedCount).toBeGreaterThanOrEqual(1);
+
+    const afterPurgeGet = await fetch(`${baseUrl}/api/capsules/${capsule.id}`, {
+      headers: { Authorization: `Bearer ${creator.token}` },
+    });
+    expect(afterPurgeGet.status).toBe(404);
+
+    // Creator can also manually delete their own drop + audio immediately from server
+    const c2Res = await fetch(`${baseUrl}/api/capsules`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${creator.token}` },
+      body: JSON.stringify({
+        title: "Creator Delete Check",
+        description: "Verify manual delete wipes audio and row.",
+        category: "memories",
+        latitude: 12.9716,
+        longitude: 77.6412,
+        timezone: "Asia/Kolkata",
+        unlockType: "always",
+        rightsConsentConfirmed: true,
+        publicLocationConfirmed: true,
+      }),
+    });
+    expect(c2Res.status).toBe(201);
+    const { capsule: c2 } = await c2Res.json();
+    const up2 = await fetch(`${baseUrl}/api/capsules/${c2.id}/audio`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${creator.token}`,
+        "Content-Type": "audio/wav",
+        "X-Audio-Duration": "2",
+      },
+      body: new Uint8Array(wav),
+    });
+    expect(up2.status).toBe(200);
+
+    const del2 = await fetch(`${baseUrl}/api/capsules/${c2.id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${creator.token}` },
+    });
+    expect(del2.status).toBe(200);
+
+    const get2 = await fetch(`${baseUrl}/api/capsules/${c2.id}`, {
+      headers: { Authorization: `Bearer ${creator.token}` },
+    });
+    expect(get2.status).toBe(404);
+  });
 });

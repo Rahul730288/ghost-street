@@ -170,6 +170,21 @@ export function CapsuleDiscoveryPage() {
           <span>{capsule.locationLabelCoarse}</span>
           <span>·</span>
           <span className="font-semibold text-[var(--accent-cobalt)]">{ruleLabel}</span>
+          {capsule.unlockRule.maxListeners && (
+            <>
+              <span>·</span>
+              <span className="font-semibold text-[#16A357]">
+                {Math.max(0, capsule.unlockRule.maxListeners - (capsule.unlockRule.listenerCount || 0))}/
+                {capsule.unlockRule.maxListeners} spots left
+              </span>
+            </>
+          )}
+          {capsule.unlockRule.expiresAtUtc && (
+            <>
+              <span>·</span>
+              <span>Active until {new Date(capsule.unlockRule.expiresAtUtc).toLocaleDateString()}</span>
+            </>
+          )}
         </div>
 
         {capsule.creatorSealNote && (

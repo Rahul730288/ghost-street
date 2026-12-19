@@ -13,9 +13,12 @@ import {
   ShieldCheck,
   Sun,
   Timer,
+  Trash2,
   Upload,
+  Users,
   AlertTriangle,
 } from "lucide-react";
+import { toast } from "sonner";
 import { CAPSULE_CATEGORIES } from "@shared/moderation";
 import {
   ALLOWED_AUDIO_MIME_TYPES,
@@ -26,6 +29,7 @@ import {
 import {
   computeAnniversaryUnlockUtc,
   computeDurationUnlockUtc,
+  computeExpiryUtc,
   type UnlockType,
 } from "@shared/unlock";
 import { weatherConditionLabel } from "@shared/weather";
@@ -432,6 +436,122 @@ function UnlockRuleStudio() {
 
       {/* 3. Automatic Live Weather Imprint */}
       {activeMode === "weather" && <LiveWeatherImprintPanel />}
+
+      {/* 4. Audience Limit, Active Lifespan & Auto-Delete Server Hygiene */}
+      <div className="rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-surface-solid)] p-4 space-y-4">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
+              <Users className="h-4 w-4 text-[#16A357]" />
+              How many people can listen?
+            </span>
+            <span className="text-[11px] font-semibold text-[#16A357]">
+              {draft.maxListeners ? `${draft.maxListeners} listener${draft.maxListeners === 1 ? "" : "s"} max` : "Unlimited"}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { label: "1 person (Secret)", val: 1 },
+              { label: "5 people", val: 5 },
+              { label: "25 people", val: 25 },
+              { label: "100 people", val: 100 },
+              { label: "Unlimited", val: null },
+            ].map((opt) => (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => updateDraft({ maxListeners: opt.val })}
+                className={`rounded-full px-3 py-1 text-xs font-semibold cursor-pointer transition-colors ${
+                  draft.maxListeners === opt.val
+                    ? "bg-[#16A357] text-white"
+                    : "bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:bg-[#D5F5E1]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+            <Input
+              type="number"
+              min={1}
+              max={10000}
+              placeholder="Custom"
+              aria-label="Custom max listeners"
+              value={draft.maxListeners ?? ""}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (!raw) updateDraft({ maxListeners: null });
+                else updateDraft({ maxListeners: Math.max(1, Math.min(10000, Math.floor(Number(raw) || 1))) });
+              }}
+              className="h-8 w-22 rounded-full text-center text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2 border-t border-[var(--border-soft)] pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink-primary)]">
+              <Clock className="h-4 w-4 text-[#D46B8B]" />
+              How long should this stay active?
+            </span>
+            <span className="text-[11px] font-semibold text-[var(--ink-secondary)]">
+              {draft.activeDurationHours
+                ? `Active ${draft.activeDurationHours >= 24 ? `${Math.round(draft.activeDurationHours / 24)}d` : `${draft.activeDurationHours}h`}`
+                : "Manual delete only"}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { label: "24 hours", hrs: 24 },
+              { label: "3 days", hrs: 72 },
+              { label: "7 days", hrs: 168 },
+              { label: "30 days", hrs: 720 },
+              { label: "1 year", hrs: 8760 },
+              { label: "No expiry", hrs: null },
+            ].map((opt) => (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => updateDraft({ activeDurationHours: opt.hrs })}
+                className={`rounded-full px-3 py-1 text-xs font-semibold cursor-pointer transition-colors ${
+                  draft.activeDurationHours === opt.hrs
+                    ? "bg-[#0C1A12] text-white"
+                    : "bg-[var(--bg-subtle)] text-[var(--ink-primary)] hover:bg-[#D5F5E1]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="flex items-start gap-2 pt-1 text-xs text-[var(--ink-secondary)] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={draft.autoDeleteAfterExpiry}
+              onChange={(e) => updateDraft({ autoDeleteAfterExpiry: e.target.checked })}
+              className="mt-0.5 accent-[#16A357]"
+            />
+            <span>
+              <strong className="inline-flex items-center gap-1 text-[var(--ink-primary)]">
+                <Trash2 className="h-3 w-3 text-[#16A357]" />
+                Auto-delete audio &amp; data from server
+              </strong>{" "}
+              once this time ends or all listener spots are filled (keeps server storage fast &amp; clean).
+              {draft.activeDurationHours && (
+                <span className="block text-[11px] text-[#16A357] mt-0.5">
+                  Est. auto-purge:{" "}
+                  {new Date(
+                    computeExpiryUtc(
+                      new Date().toISOString(),
+                      activeMode === "custom_date" && durationResult.ok ? durationResult.unlockAtUtc : null,
+                      draft.activeDurationHours
+                    ) || Date.now()
+                  ).toLocaleString()}
+                </span>
+              )}
+            </span>
+          </label>
+        </div>
+      </div>
     </div>
   );
 }
@@ -925,6 +1045,9 @@ export function CreateCapsulePage() {
         customUnlockIsoUtc,
         customUnlockWallClock: draft.customUnlockWallClock || customUnlockIsoUtc,
         requireRevisitAfterUnlock: draft.requireRevisitAfterUnlock,
+        maxListeners: draft.maxListeners,
+        activeDurationHours: draft.activeDurationHours,
+        autoDeleteAfterExpiry: draft.autoDeleteAfterExpiry,
         isSyntheticAudio: draft.isSyntheticAudio,
         syntheticDisclosure: draft.syntheticDisclosure,
         rightsConsentConfirmed: draft.rightsConsentConfirmed,
@@ -939,6 +1062,7 @@ export function CreateCapsulePage() {
       );
 
       setCreatedId(created.capsule.id);
+      toast.success("Vem uploaded to private review storage");
       resetDraft();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");

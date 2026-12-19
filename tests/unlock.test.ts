@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   computeAnniversaryUnlockUtc,
   computeDurationUnlockUtc,
+  computeExpiryUtc,
+  evaluateCapacityAndExpiry,
   evaluateTimeWindow,
   evaluateUnlockRule,
+  isEligibleForAutoPurge,
   validateCustomUnlockInput,
 } from "../shared/unlock.js";
 import { buildUnavailableWeatherStatus, parseMetarPhenomena } from "../shared/weather.js";
@@ -114,5 +117,47 @@ describe("Time-capsule seals, leap years, time windows, and weather rules", () =
       }
     );
     expect(mismatch.unlocked).toBe(false);
+  });
+
+  it("enforces max listener limits, active lifespan expiry, and auto-purge eligibility", () => {
+    const startIso = "2026-12-19T06:00:00.000Z";
+    const expIso = computeExpiryUtc(startIso, null, 24);
+    expect(expIso).toBe("2026-12-20T06:00:00.000Z");
+
+    const maxedRule = {
+      unlockType: "always" as const,
+      maxListeners: 2,
+      listenerCount: 2,
+      expiresAtUtc: expIso,
+      lastUnlockedAt: "2026-12-19T12:00:00.000Z",
+      autoDeleteAfterExpiry: true,
+    };
+
+    // New visitor blocked when maxListeners reached
+    const denied = evaluateCapacityAndExpiry(maxedRule, new Date("2026-12-19T12:05:00.000Z"), null);
+    expect(denied.available).toBe(false);
+    expect(denied.maxed).toBe(true);
+
+    // Existing listener still retains access before expiry
+    const preserved = evaluateCapacityAndExpiry(
+      maxedRule,
+      new Date("2026-12-19T12:05:00.000Z"),
+      { unlockedAt: "2026-12-19T11:00:00.000Z" }
+    );
+    expect(preserved.available).toBe(true);
+
+    // After 10-minute playback grace post final listen -> eligible for auto-purge
+    expect(
+      isEligibleForAutoPurge(maxedRule, { isDemo: false, underUrgentReview: false }, new Date("2026-12-19T12:11:00.000Z"))
+    ).toBe("listener_limit_completed");
+
+    // Past active lifespan -> eligible for expired auto-purge
+    expect(
+      isEligibleForAutoPurge(
+        { unlockType: "always", expiresAtUtc: expIso, autoDeleteAfterExpiry: true },
+        { isDemo: false, underUrgentReview: false },
+        new Date("2026-12-20T06:01:00.000Z")
+      )
+    ).toBe("expired");
   });
 });
