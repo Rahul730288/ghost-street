@@ -127,6 +127,28 @@
   box-shadow: 0 24px 54px -16px rgba(0, 0, 0, 0.6);
 }
 
+/* Mobile compositor performance: keep glass tactile without multi-pass 24px backdrop blur lag */
+@media (max-width: 767px) {
+  .vanrah-card,
+  .sooril-glass {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  [data-theme="night"] .vanrah-card,
+  [data-theme="night"] .sooril-glass {
+    background: rgba(18, 32, 25, 0.92);
+  }
+  .vanrah-bento-glass {
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  [data-theme="night"] .vanrah-bento-glass {
+    background: rgba(18, 32, 25, 0.86);
+  }
+}
+
 /* Soft edge mask so 2D anime portrait melts behind bottom frosted bento cards */
 .hero-art-fade {
   -webkit-mask-image: linear-gradient(to bottom, #000 74%, rgba(0, 0, 0, 0.65) 89%, transparent 100%);
