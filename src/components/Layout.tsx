@@ -22,7 +22,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import heroAvatarImg from "@/assets/hero-listener.jpg";
+import heroAvatarImg from "@/assets/hero-avatar.webp";
 import { useAuth } from "@/context/AuthContext";
 import { useWorld } from "@/context/WorldContext";
 import { VanrahLogo } from "@/components/VanrahLogo";
@@ -191,8 +191,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
 
-      {/* Dribbble-Inspired Glass Window Container */}
-      <div className="relative z-10 mx-auto flex flex-1 w-full max-w-[1220px] flex-col md:rounded-[34px] md:border md:border-[var(--border-glass)] md:bg-white/46 md:dark:bg-[#0D1A13]/68 md:backdrop-blur-2xl md:shadow-[0_28px_88px_-24px_rgba(12,26,18,0.16)] overflow-x-clip">
+      {/* Dribbble-Inspired Frosted Window Container */}
+      <div className="relative z-10 mx-auto flex flex-1 w-full max-w-[1220px] flex-col md:rounded-[34px] md:border md:border-[var(--border-glass)] md:bg-white/64 md:dark:bg-[#0D1A13]/76 md:backdrop-blur-2xl md:shadow-[0_28px_88px_-24px_rgba(12,26,18,0.14)] overflow-x-clip">
         {/* Minimal Floating Header inside Window */}
         <header className="relative z-30 flex h-16 items-center justify-between gap-2 px-4 sm:px-7 pt-2">
           <div className="flex items-center gap-3 min-w-0">

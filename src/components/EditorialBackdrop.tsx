@@ -1,4 +1,4 @@
-import heroListenerImg from "@/assets/hero-listener.jpg";
+import heroListenerImg from "@/assets/hero-listener.webp";
 import { useWorld } from "@/context/WorldContext";
 
 export function EditorialBackdrop() {
@@ -21,8 +21,8 @@ export function EditorialBackdrop() {
       <img
         src={heroListenerImg}
         alt=""
-        className={`hidden md:block absolute -top-24 left-1/2 -translate-x-1/2 w-[1150px] max-w-none blur-[54px] transition-opacity duration-500 ${
-          isNight ? "opacity-[0.14]" : "opacity-[0.26]"
+        className={`hidden md:block absolute -top-16 left-1/2 -translate-x-1/2 w-[1080px] max-w-none blur-[60px] transition-opacity duration-500 ${
+          isNight ? "opacity-[0.16]" : "opacity-[0.34]"
         }`}
       />
 
