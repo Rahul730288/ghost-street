@@ -976,14 +976,16 @@ export function CustomDateCapsulePage() {
 /** Effortless One-Page Creation Studio (Instagram / Voice Memos simplicity!) */
 export function CreateCapsulePage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, earlyLaunchAutoPublish } = useAuth();
   const { draft, updateDraft, resetDraft } = useCapsuleComposer();
   const [submitting, setSubmitting] = useState(false);
   const [submitMode, setSubmitMode] = useState<"pending" | "draft">("pending");
   const [error, setError] = useState<string | null>(null);
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [publishedLive, setPublishedLive] = useState(false);
+  const [heldBySafety, setHeldBySafety] = useState(false);
   const isTrustedCreator = Boolean(user && (user.role === "admin" || user.role === "moderator"));
+  const canAutoPublish = isTrustedCreator || (Boolean(user) && earlyLaunchAutoPublish);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -1065,8 +1067,15 @@ export function CreateCapsulePage() {
 
       const liveNow = Boolean(audioRes.publishedImmediately);
       setPublishedLive(liveNow);
+      setHeldBySafety(Boolean(audioRes.heldByIntakeSafety));
       setCreatedId(created.capsule.id);
-      toast.success(liveNow ? "Live on Vanrah! Your drop is discoverable now." : "Vem uploaded to private review storage");
+      toast.success(
+        liveNow
+          ? "Live on Vanrah! Your drop is discoverable now."
+          : audioRes.heldByIntakeSafety
+            ? "Held for safety review before going public."
+            : "Vem uploaded to private review storage"
+      );
       resetDraft();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
@@ -1080,16 +1089,18 @@ export function CreateCapsulePage() {
       <div className="mx-auto max-w-2xl px-4 py-12 space-y-5">
         <Card>
           <CardHeader>
-            <Badge variant="acid" className="w-fit mb-2">
-              {publishedLive ? "Live Immediately" : "Saved Privately"}
+            <Badge variant={heldBySafety ? "amber" : "acid"} className="w-fit mb-2">
+              {publishedLive ? "Live Immediately" : heldBySafety ? "Safety Review Queue" : "Saved Privately"}
             </Badge>
             <CardTitle className="text-3xl">
-              {publishedLive ? "Vem Published Live!" : "Voice Drop Received"}
+              {publishedLive ? "Vem Published Live!" : heldBySafety ? "Held for Safety Review" : "Voice Drop Received"}
             </CardTitle>
             <CardDescription>
               {publishedLive
-                ? "Because your account has trusted creator publishing, this voice drop is already live and discoverable at the spot."
-                : "Your audio is safely stored in private review storage. Once a moderator checks safety and public placement, your vem goes live on Vanrah."}
+                ? "Your voice drop passed automatic safety checks and is live and discoverable at the spot right now."
+                : heldBySafety
+                  ? "Automated privacy/safety screening noticed phone numbers, emails, or flagged words in your title/description, so a moderator will double-check it before publishing."
+                  : "Your audio is safely stored in private review storage. Once a moderator checks safety and public placement, your vem goes live on Vanrah."}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
@@ -1107,6 +1118,7 @@ export function CreateCapsulePage() {
               onClick={() => {
                 setCreatedId(null);
                 setPublishedLive(false);
+                setHeldBySafety(false);
               }}
             >
               Drop Another Vem
@@ -1126,8 +1138,10 @@ export function CreateCapsulePage() {
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">
             Drop a Vem
           </h1>
-          {isTrustedCreator && (
+          {isTrustedCreator ? (
             <Badge variant="acid">Trusted Creator · Publishes Live</Badge>
+          ) : (
+            canAutoPublish && <Badge variant="acid">Early Launch · Publishes Live</Badge>
           )}
         </div>
         <p className="text-sm text-[var(--ink-secondary)]">
@@ -1331,7 +1345,7 @@ export function CreateCapsulePage() {
               variant={submitMode === "pending" ? "default" : "outline"}
               onClick={() => setSubmitMode("pending")}
             >
-              {isTrustedCreator ? "Publish Live Now" : "Publish (Moderated)"}
+              {canAutoPublish ? "Publish Live Now" : "Publish (Moderated)"}
             </Button>
             <Button
               type="button"
@@ -1348,7 +1362,7 @@ export function CreateCapsulePage() {
             {submitting
               ? "Uploading..."
               : submitMode === "pending"
-                ? isTrustedCreator
+                ? canAutoPublish
                   ? "Drop Vem Live"
                   : "Submit Vem"
                 : "Save Private Draft"}

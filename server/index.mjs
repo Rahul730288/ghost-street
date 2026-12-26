@@ -133,6 +133,12 @@ export async function createGhostServer(options = {}) {
 
   const store = new LocalGhostStore(dataDir);
   await store.init();
+  if (typeof options.strictModerationDefault === "boolean") {
+    store.data.platformSettings.strictModeration = options.strictModerationDefault;
+  }
+  if (typeof options.autoStrictUserThreshold === "number") {
+    store.data.platformSettings.autoStrictUserThreshold = options.autoStrictUserThreshold;
+  }
 
   // Optional simulated weather override ONLY for local non-production testing
   let simulatedWeatherState = options.initialSimulatedWeather || null;
@@ -332,6 +338,8 @@ export async function createGhostServer(options = {}) {
       // ------------------------------------------------------------------
       if (method === "GET" && pathname === "/api/health") {
         const hasAdmin = store.data.profiles.some((p) => p.role === "admin");
+        const settings = store.data.platformSettings || { strictModeration: false, autoStrictUserThreshold: 1000 };
+        const totalUsers = store.data.profiles.length;
         return sendJson(res, 200, {
           ok: true,
           mode: "local",
@@ -339,6 +347,7 @@ export async function createGhostServer(options = {}) {
           weatherProvider,
           isProduction: isProd,
           hasAdminAccount: hasAdmin,
+          earlyLaunchAutoPublish: !settings.strictModeration && totalUsers < settings.autoStrictUserThreshold,
           launchZones: store.data.launchZones.filter((z) => z.active),
         });
       }
@@ -718,6 +727,18 @@ export async function createGhostServer(options = {}) {
           return sendJson(res, 403, { error: "Suspended or banned accounts cannot submit capsules." });
         }
 
+        if (!["admin", "moderator"].includes(user.role)) {
+          const capLimit = Number(store.data.platformSettings?.maxActiveCapsulesPerUser ?? 5);
+          const activeCount = store.data.capsules.filter(
+            (c) => c.creatorId === user.id && !c.isDemo && ["submitted", "published"].includes(c.status)
+          ).length;
+          if (activeCount >= capLimit) {
+            return sendJson(res, 429, {
+              error: `You currently have ${capLimit} active voice drops. Delete one in My Voice Drops before creating another.`,
+            });
+          }
+        }
+
         const body = await readJsonBody(req);
         const title = String(body.title || "").trim();
         const description = String(body.description || "").trim();
@@ -953,8 +974,13 @@ export async function createGhostServer(options = {}) {
         };
         capsule.updatedAt = new Date().toISOString();
 
+        const settings = store.data.platformSettings || { strictModeration: false, autoStrictUserThreshold: 1000 };
+        const totalUsers = store.data.profiles.length;
         const isTrustedPublisher = ["admin", "moderator"].includes(user.role);
-        const publishedImmediately = isTrustedPublisher && capsule.status === "submitted";
+        const hasSafetyFlags = Array.isArray(capsule.intakeFlags) && capsule.intakeFlags.length > 0;
+        const earlyLaunchOpen = !settings.strictModeration && totalUsers < settings.autoStrictUserThreshold;
+        const publishedImmediately =
+          capsule.status === "submitted" && !hasSafetyFlags && (isTrustedPublisher || earlyLaunchOpen);
         if (publishedImmediately) {
           const pubIso = capsule.updatedAt;
           capsule.status = "published";
@@ -969,12 +995,18 @@ export async function createGhostServer(options = {}) {
             capsuleId: capsule.id,
             moderatorId: user.id,
             decision: "approved",
-            reason: `Trusted creator (${user.role}) auto-published`,
+            reason: isTrustedPublisher
+              ? `Trusted creator (${user.role}) auto-published`
+              : `Early-launch auto-published (<${settings.autoStrictUserThreshold} users, clean intake check)`,
             reviewedAt: pubIso,
           });
-          await appendAuditLog(user.id, "moderation_trusted_auto_approved", "capsule", capsule.id, {
-            role: user.role,
-          });
+          await appendAuditLog(
+            user.id,
+            isTrustedPublisher ? "moderation_trusted_auto_approved" : "moderation_early_launch_auto_approved",
+            "capsule",
+            capsule.id,
+            { role: user.role, totalUsers, threshold: settings.autoStrictUserThreshold }
+          );
         }
 
         await store.persist();
@@ -982,6 +1014,7 @@ export async function createGhostServer(options = {}) {
         return sendJson(res, 200, {
           ok: true,
           publishedImmediately,
+          heldByIntakeSafety: hasSafetyFlags,
           audioMeta: {
             durationSeconds: capsule.audio.durationSeconds,
             mimeType: capsule.audio.mimeType,
@@ -1567,6 +1600,12 @@ export async function createGhostServer(options = {}) {
           const storage = await store.computeStorageStats();
           const capsules = store.data.capsules;
           const nowMs = Date.now();
+          const settings = store.data.platformSettings || {
+            strictModeration: false,
+            autoStrictUserThreshold: 1000,
+            maxActiveCapsulesPerUser: 5,
+          };
+          const totalUsers = store.data.profiles.length;
           const expiredOrMaxed = capsules.filter((c) => {
             if (c.isDemo) return false;
             const exp = c.unlockRule?.expiresAtUtc && nowMs >= new Date(c.unlockRule.expiresAtUtc).getTime();
@@ -1589,6 +1628,13 @@ export async function createGhostServer(options = {}) {
               expiredOrMaxed,
             },
             storage,
+            policyStatus: {
+              strictModeration: Boolean(settings.strictModeration),
+              autoStrictUserThreshold: Number(settings.autoStrictUserThreshold || 1000),
+              maxActiveCapsulesPerUser: Number(settings.maxActiveCapsulesPerUser || 5),
+              totalUsers,
+              effectiveAutoPublish: !settings.strictModeration && totalUsers < Number(settings.autoStrictUserThreshold || 1000),
+            },
             recentReports: store.data.reports.slice(-10).reverse(),
             launchZones: store.data.launchZones,
             profiles: store.data.profiles.map(sanitizeProfile),
@@ -1793,6 +1839,30 @@ export async function createGhostServer(options = {}) {
           await appendAuditLog(user.id, `user_role_${role}`, "profile", targetId, { reason });
           await store.persist();
           return sendJson(res, 200, { profile: sanitizeProfile(target) });
+        }
+
+        if (method === "POST" && pathname === "/api/admin/policy") {
+          const body = await readJsonBody(req);
+          const strictModeration = Boolean(body.strictModeration);
+          const autoStrictUserThreshold = Math.max(
+            1,
+            Math.min(100000, Math.floor(Number(body.autoStrictUserThreshold ?? 1000)))
+          );
+          store.data.platformSettings = {
+            ...store.data.platformSettings,
+            strictModeration,
+            autoStrictUserThreshold,
+            updatedAt: new Date().toISOString(),
+          };
+          await appendAuditLog(
+            user.id,
+            strictModeration ? "policy_strict_moderation_enabled" : "policy_early_launch_auto_publish_enabled",
+            "platform_settings",
+            "1",
+            { strictModeration, autoStrictUserThreshold }
+          );
+          await store.persist();
+          return sendJson(res, 200, { settings: store.data.platformSettings });
         }
 
         if (method === "POST" && pathname === "/api/admin/launch-zones") {

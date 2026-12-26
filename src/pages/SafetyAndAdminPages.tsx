@@ -310,6 +310,13 @@ export function AdminDashboardPage() {
   const [overview, setOverview] = useState<{
     stats: Record<string, number>;
     storage: { totalBytes: number; fileCount: number; freeLimitBytes: number; usagePercent: number };
+    policyStatus?: {
+      strictModeration: boolean;
+      autoStrictUserThreshold: number;
+      maxActiveCapsulesPerUser: number;
+      totalUsers: number;
+      effectiveAutoPublish: boolean;
+    };
     launchZones: LaunchZone[];
     profiles: UserProfile[];
   } | null>(null);
@@ -435,6 +442,54 @@ export function AdminDashboardPage() {
               </div>
             </CardContent>
           </Card>
+
+          {overview.policyStatus && (
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-[#16A357]" />
+                    Publishing Policy &amp; 1,000-User Threshold
+                  </CardTitle>
+                  <Badge variant={overview.policyStatus.effectiveAutoPublish ? "acid" : "amber"}>
+                    {overview.policyStatus.effectiveAutoPublish
+                      ? `Early Launch Auto-Publish (${overview.policyStatus.totalUsers} / ${overview.policyStatus.autoStrictUserThreshold} users)`
+                      : "Strict Pre-Moderation Active"}
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Below {overview.policyStatus.autoStrictUserThreshold.toLocaleString()} users, signed-in adult accounts publish clean drops immediately (intake PII/safety flags, {overview.policyStatus.maxActiveCapsulesPerUser}-drop cap, and instant Report quarantine stay active). Strict manual pre-moderation engages automatically at {overview.policyStatus.autoStrictUserThreshold.toLocaleString()} users.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={overview.policyStatus.strictModeration ? "acid" : "outline"}
+                  onClick={() => {
+                    const nextStrict = !overview.policyStatus?.strictModeration;
+                    void ghostApi
+                      .setPlatformSettings({
+                        strictModeration: nextStrict,
+                        autoStrictUserThreshold: overview.policyStatus?.autoStrictUserThreshold ?? 1000,
+                      })
+                      .then(async () => {
+                        setStatusMsg(
+                          nextStrict
+                            ? "Switched to Strict Pre-Moderation for all public signups."
+                            : "Enabled Early-Launch Auto-Publish (<1,000 users) with safety filters."
+                        );
+                        await load();
+                      });
+                  }}
+                >
+                  {overview.policyStatus.strictModeration
+                    ? "Enable Early-Launch Auto-Publish (<1,000 users)"
+                    : "Switch to Strict Pre-Moderation Now"}
+                </Button>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="grid gap-6 md:grid-cols-2">
             <Card>

@@ -6,6 +6,24 @@ import {
   purgeExpiredOrCompletedCapsules,
 } from "../_shared/domain.ts";
 
+function runIntakeTextScreen(title = "", description = "", hint = "") {
+  const combined = `${title} ${description} ${hint}`.toLowerCase();
+  const flags: string[] = [];
+  if (/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(combined)) {
+    flags.push("Possible email address detected in text (review for doxxing/PII)");
+  }
+  if (/(?:\+91[\s-]?)?[6-9]\d{9}\b/.test(combined)) {
+    flags.push("Possible Indian mobile number detected (review for doxxing/PII)");
+  }
+  if (/\b\d{4}\s?\d{4}\s?\d{4}\b/.test(combined)) {
+    flags.push("Possible 12-digit identifier detected (review for PII)");
+  }
+  if (/(child porn|csam|kill myself|commit suicide|how to make a bomb|rape threat|kill you|bomb threat)/i.test(combined)) {
+    flags.push("High-risk safety keywords detected (mandatory moderator quarantine)");
+  }
+  return flags;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
@@ -58,7 +76,7 @@ Deno.serve(async (req) => {
     const { capsuleId, storagePath, durationSeconds, mimeType, fileSizeBytes, checksumSha256 } = body;
     const { data: cap } = await admin
       .from("capsules")
-      .select("id, creator_id, status")
+      .select("id, creator_id, status, intake_flags")
       .eq("id", capsuleId)
       .single();
     if (!cap || (cap.creator_id !== profile.id && profile.role !== "admin")) {
@@ -84,10 +102,27 @@ Deno.serve(async (req) => {
       .single();
     if (error) return jsonResponse({ error: error.message }, 400);
 
+    const [{ data: settings }, { count: userCount }] = await Promise.all([
+      admin.from("platform_settings").select("*").eq("id", 1).maybeSingle(),
+      admin.from("profiles").select("id", { count: "exact", head: true }),
+    ]);
+
+    const strictModeration = Boolean(settings?.strict_moderation);
+    const threshold = Number(settings?.auto_strict_user_threshold ?? 1000);
+    const totalUsers = Number(userCount ?? 0);
     const isTrustedPublisher = ["admin", "moderator"].includes(profile.role);
-    const publishedImmediately = isTrustedPublisher && cap.status === "submitted";
+    const intakeFlags = Array.isArray(cap.intake_flags) ? cap.intake_flags : [];
+    const hasSafetyFlags = intakeFlags.length > 0;
+    const earlyLaunchOpen = !strictModeration && totalUsers < threshold;
+
+    const publishedImmediately =
+      cap.status === "submitted" && !hasSafetyFlags && (isTrustedPublisher || earlyLaunchOpen);
+
     if (publishedImmediately) {
       const pubIso = new Date().toISOString();
+      const reasonText = isTrustedPublisher
+        ? `Trusted creator (${profile.role}) auto-published`
+        : `Early-launch auto-published (<${threshold} users, clean intake check)`;
       await Promise.all([
         admin
           .from("capsules")
@@ -109,19 +144,24 @@ Deno.serve(async (req) => {
           capsule_id: capsuleId,
           moderator_id: profile.id,
           decision: "approved",
-          reason: `Trusted creator (${profile.role}) auto-published`,
+          reason: reasonText,
         }),
         admin.from("audit_logs").insert({
           actor_id: profile.id,
-          action: "moderation_trusted_auto_approved",
+          action: isTrustedPublisher ? "moderation_trusted_auto_approved" : "moderation_early_launch_auto_approved",
           entity_type: "capsule",
           entity_id: capsuleId,
-          metadata: { role: profile.role },
+          metadata: { role: profile.role, totalUsers, threshold },
         }),
       ]);
     }
 
-    return jsonResponse({ ok: true, audioMeta: audioRow, publishedImmediately });
+    return jsonResponse({
+      ok: true,
+      audioMeta: audioRow,
+      publishedImmediately,
+      heldByIntakeSafety: hasSafetyFlags,
+    });
   }
 
   if (!body.rightsConsentConfirmed || !body.publicLocationConfirmed) {
@@ -196,6 +236,30 @@ Deno.serve(async (req) => {
 
   const expiresAtUtc = computeExpiryIso(now.toISOString(), unlockAtUtc, activeDurationHours);
 
+  const intakeFlags = runIntakeTextScreen(body.title, body.description, body.hintText);
+
+  // Guard storage quota for standard accounts during early-launch auto-publish
+  if (!["admin", "moderator"].includes(profile.role)) {
+    const [{ data: settings }, { count: activeCount }] = await Promise.all([
+      admin.from("platform_settings").select("max_active_capsules_per_user").eq("id", 1).maybeSingle(),
+      admin
+        .from("capsules")
+        .select("id", { count: "exact", head: true })
+        .eq("creator_id", profile.id)
+        .eq("is_demo", false)
+        .in("status", ["submitted", "published"]),
+    ]);
+    const capLimit = Number(settings?.max_active_capsules_per_user ?? 5);
+    if (Number(activeCount ?? 0) >= capLimit) {
+      return jsonResponse(
+        {
+          error: `You currently have ${capLimit} active voice drops. Delete one in My Voice Drops before creating another.`,
+        },
+        429
+      );
+    }
+  }
+
   const { data: cap, error: capErr } = await admin
     .from("capsules")
     .insert({
@@ -211,6 +275,7 @@ Deno.serve(async (req) => {
       rights_consent_confirmed: true,
       public_location_confirmed: true,
       creator_seal_note: body.creatorSealNote || null,
+      intake_flags: intakeFlags,
     })
     .select()
     .single();

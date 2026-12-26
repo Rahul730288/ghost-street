@@ -18,6 +18,7 @@ describe("Ghost Street HTTP API Security, Moderation & Unlock Integration", () =
       sessionSecret: "test-session-secret-0123456789abcdef",
       adminBootstrapToken: adminTokenBootstrap,
       weatherProvider: "disabled",
+      strictModerationDefault: true,
     });
     await new Promise<void>((resolve) => {
       server.listen(0, "127.0.0.1", () => resolve());
@@ -694,5 +695,157 @@ describe("Ghost Street HTTP API Security, Moderation & Unlock Integration", () =
     });
     const upRevokedJson = await upRevoked.json();
     expect(upRevokedJson.publishedImmediately).toBe(false);
+  });
+
+  it("supports early-launch auto-publish under threshold while holding PII-flagged audio and re-engaging strict mode at threshold", async () => {
+    const regUser = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "earlyuser@example.com",
+        password: "Password123!",
+        displayName: "EarlyUser",
+        adultConfirmed: true,
+      }),
+    });
+    const earlyAuth = await regUser.json();
+    expect(earlyAuth.user.role).toBe("user");
+
+    const regWatcher = await fetch(`${baseUrl}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "earlywatcher@example.com",
+        password: "Password123!",
+        displayName: "EarlyWatcher",
+        adultConfirmed: true,
+      }),
+    });
+    const watcherAuth = await regWatcher.json();
+
+    const adminLogin = await fetch(`${baseUrl}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "admin@example.com", password: "AdminStrongPassword!" }),
+    });
+    const adminAuth = await adminLogin.json();
+
+    // Admin enables early-launch auto-publish (<1000 users)
+    const policyRes = await fetch(`${baseUrl}/api/admin/policy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminAuth.token}` },
+      body: JSON.stringify({ strictModeration: false, autoStrictUserThreshold: 1000 }),
+    });
+    expect(policyRes.status).toBe(200);
+
+    const wav = generateProceduralWavBuffer({ durationSeconds: 2 });
+
+    // Clean adult user drop auto-publishes immediately below 1,000 users
+    const cleanCreate = await fetch(`${baseUrl}/api/capsules`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${earlyAuth.token}` },
+      body: JSON.stringify({
+        title: "Chai Shop Sunset Echo",
+        description: "Recorded outside the bakery after evening rain.",
+        category: "memories",
+        latitude: 12.9851,
+        longitude: 77.6051,
+        timezone: "Asia/Kolkata",
+        unlockType: "always",
+        rightsConsentConfirmed: true,
+        publicLocationConfirmed: true,
+      }),
+    });
+    expect(cleanCreate.status).toBe(201);
+    const { capsule: cleanCap } = await cleanCreate.json();
+
+    const cleanUp = await fetch(`${baseUrl}/api/capsules/${cleanCap.id}/audio`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${earlyAuth.token}`,
+        "Content-Type": "audio/wav",
+        "X-Audio-Duration": "2",
+      },
+      body: new Uint8Array(wav),
+    });
+    const cleanUpJson = await cleanUp.json();
+    expect(cleanUp.status).toBe(200);
+    expect(cleanUpJson.publishedImmediately).toBe(true);
+    expect(cleanUpJson.heldByIntakeSafety).toBe(false);
+
+    // Watcher discovers it immediately on radar
+    const wScan = await fetch(`${baseUrl}/api/radar/scan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${watcherAuth.token}` },
+      body: JSON.stringify({ latitude: 12.9851, longitude: 77.6051, accuracyMeters: 10, demoMode: false }),
+    });
+    const wScanJson = await wScan.json();
+    expect(wScanJson.signals.some((s: { id: string }) => s.id === cleanCap.id)).toBe(true);
+
+    // PII-flagged drop still stays gated in pending_moderation even under threshold
+    const piiCreate = await fetch(`${baseUrl}/api/capsules`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${earlyAuth.token}` },
+      body: JSON.stringify({
+        title: "Lost Card",
+        description: "Call +91 9876543210 if found near bench.",
+        category: "humour",
+        latitude: 12.9851,
+        longitude: 77.6051,
+        timezone: "Asia/Kolkata",
+        unlockType: "always",
+        rightsConsentConfirmed: true,
+        publicLocationConfirmed: true,
+      }),
+    });
+    const { capsule: piiCap } = await piiCreate.json();
+    const piiUp = await fetch(`${baseUrl}/api/capsules/${piiCap.id}/audio`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${earlyAuth.token}`,
+        "Content-Type": "audio/wav",
+        "X-Audio-Duration": "2",
+      },
+      body: new Uint8Array(wav),
+    });
+    const piiUpJson = await piiUp.json();
+    expect(piiUpJson.publishedImmediately).toBe(false);
+    expect(piiUpJson.heldByIntakeSafety).toBe(true);
+
+    // When user count hits threshold, strict pre-moderation automatically engages
+    const capRes = await fetch(`${baseUrl}/api/admin/policy`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${adminAuth.token}` },
+      body: JSON.stringify({ strictModeration: false, autoStrictUserThreshold: 2 }),
+    });
+    expect(capRes.status).toBe(200);
+
+    const postThresholdCreate = await fetch(`${baseUrl}/api/capsules`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${earlyAuth.token}` },
+      body: JSON.stringify({
+        title: "Threshold Crossed Vem",
+        description: "Should require moderator approval now.",
+        category: "history",
+        latitude: 12.9851,
+        longitude: 77.6051,
+        timezone: "Asia/Kolkata",
+        unlockType: "always",
+        rightsConsentConfirmed: true,
+        publicLocationConfirmed: true,
+      }),
+    });
+    const { capsule: postThreshCap } = await postThresholdCreate.json();
+    const postThreshUp = await fetch(`${baseUrl}/api/capsules/${postThreshCap.id}/audio`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${earlyAuth.token}`,
+        "Content-Type": "audio/wav",
+        "X-Audio-Duration": "2",
+      },
+      body: new Uint8Array(wav),
+    });
+    const postThreshJson = await postThreshUp.json();
+    expect(postThreshJson.publishedImmediately).toBe(false);
   });
 });

@@ -204,12 +204,16 @@ export const ghostApi = {
   async health() {
     if (isSupabaseConfigured()) {
       const sb = getSupabaseClient()!;
-      const { data: zones, error } = await sb.from("launch_zones").select("*").eq("active", true);
+      const [{ data: zones, error }, settingsRes] = await Promise.all([
+        sb.from("launch_zones").select("*").eq("active", true),
+        sb.from("platform_settings").select("strict_moderation").eq("id", 1).maybeSingle(),
+      ]);
       if (error) {
         throw new Error(
           "Supabase database unavailable. Free-tier projects pause automatically after 7 days of inactivity — open Supabase Dashboard to unpause."
         );
       }
+      const strictMod = Boolean(settingsRes.data?.strict_moderation);
       return {
         ok: true,
         mode: "supabase",
@@ -217,6 +221,7 @@ export const ghostApi = {
         weatherProvider: "aviationweather",
         isProduction: true,
         hasAdminAccount: true,
+        earlyLaunchAutoPublish: !strictMod,
         launchZones: (zones || []).map((z) => ({
           id: z.id,
           slug: z.slug,
@@ -239,6 +244,7 @@ export const ghostApi = {
       weatherProvider: string;
       isProduction: boolean;
       hasAdminAccount: boolean;
+      earlyLaunchAutoPublish?: boolean;
       launchZones: LaunchZone[];
     }>("/health");
   },
@@ -456,6 +462,7 @@ export const ghostApi = {
       return invokeEdge<{
         ok: boolean;
         publishedImmediately?: boolean;
+        heldByIntakeSafety?: boolean;
         audioMeta: { durationSeconds: number; mimeType: string; fileSizeBytes: number; checksumSha256: string };
       }>("upload-capsule", {
         action: "register_audio",
@@ -484,6 +491,7 @@ export const ghostApi = {
     return data as {
       ok: boolean;
       publishedImmediately?: boolean;
+      heldByIntakeSafety?: boolean;
       audioMeta: { durationSeconds: number; mimeType: string; fileSizeBytes: number; checksumSha256: string };
     };
   },
@@ -904,6 +912,13 @@ export const ghostApi = {
           expiredOrMaxed?: number;
         };
         storage: { totalBytes: number; fileCount: number; freeLimitBytes: number; usagePercent: number };
+        policyStatus?: {
+          strictModeration: boolean;
+          autoStrictUserThreshold: number;
+          maxActiveCapsulesPerUser: number;
+          totalUsers: number;
+          effectiveAutoPublish: boolean;
+        };
         recentReports: Array<{ id: string; reason: string; status: string; createdAt: string; capsuleId?: string }>;
         launchZones: LaunchZone[];
         profiles: UserProfile[];
@@ -926,10 +941,30 @@ export const ghostApi = {
         freeLimitBytes: number;
         usagePercent: number;
       };
+      policyStatus?: {
+        strictModeration: boolean;
+        autoStrictUserThreshold: number;
+        maxActiveCapsulesPerUser: number;
+        totalUsers: number;
+        effectiveAutoPublish: boolean;
+      };
       recentReports: Array<{ id: string; reason: string; status: string; createdAt: string; capsuleId?: string }>;
       launchZones: LaunchZone[];
       profiles: UserProfile[];
     }>("/admin/overview");
+  },
+
+  async setPlatformSettings(input: { strictModeration: boolean; autoStrictUserThreshold?: number }) {
+    if (isSupabaseConfigured()) {
+      return invokeEdge<{ settings: Record<string, unknown> }>("admin-moderation", {
+        action: "set_platform_settings",
+        ...input,
+      });
+    }
+    return apiFetch<{ settings: Record<string, unknown> }>("/admin/policy", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
   },
 
   async getModerationQueue() {

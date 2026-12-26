@@ -5,6 +5,7 @@ interface AuthContextValue {
   user: UserProfile | null;
   loading: boolean;
   hasAdminAccount: boolean;
+  earlyLaunchAutoPublish: boolean;
   launchZones: LaunchZone[];
   serverClockOffsetMs: number;
   backendError: string | null;
@@ -19,6 +20,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [hasAdminAccount, setHasAdminAccount] = useState(true);
+  const [earlyLaunchAutoPublish, setEarlyLaunchAutoPublish] = useState(false);
   const [launchZones, setLaunchZones] = useState<LaunchZone[]>([]);
   const [serverClockOffsetMs, setServerClockOffsetMs] = useState(0);
   const [backendError, setBackendError] = useState<string | null>(null);
@@ -40,6 +42,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setServerClockOffsetMs(serverMs - Date.now());
         }
         setHasAdminAccount(Boolean(health.hasAdminAccount));
+        setEarlyLaunchAutoPublish(Boolean(health.earlyLaunchAutoPublish));
         setLaunchZones(health.launchZones || []);
       }
       setUser(me);
@@ -63,6 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         loading,
         hasAdminAccount,
+        earlyLaunchAutoPublish,
         launchZones,
         serverClockOffsetMs,
         backendError,

@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
 
   if (body.action === "overview") {
     if (actor.role !== "admin") return jsonResponse({ error: "Admin role required" }, 403);
-    const [{ data: capsules }, { data: discoveries }, { data: reports }, { data: hints }, { data: zones }, { data: profiles }, { data: audios }, { data: rules }] =
+    const [{ data: capsules }, { data: discoveries }, { data: reports }, { data: hints }, { data: zones }, { data: profiles }, { data: audios }, { data: rules }, { data: settings }] =
       await Promise.all([
         admin.from("capsules").select("id, status, moderation_status, is_demo"),
         admin.from("capsule_discoveries").select("id", { count: "exact", head: true }),
@@ -35,6 +35,7 @@ Deno.serve(async (req) => {
         admin.from("profiles").select("id, display_name, role, account_status, adult_confirmed, audio_consent_default, location_consent_granted, weather_lookup_consent, created_at"),
         admin.from("capsule_audio").select("file_size_bytes"),
         admin.from("capsule_unlock_rules").select("capsule_id, max_listeners, listener_count, expires_at_utc"),
+        admin.from("platform_settings").select("*").eq("id", 1).maybeSingle(),
       ]);
 
     const nowMs = Date.now();
@@ -65,6 +66,15 @@ Deno.serve(async (req) => {
         fileCount: (audios ?? []).length,
         freeLimitBytes,
         usagePercent: Number(((totalBytes / freeLimitBytes) * 100).toFixed(4)),
+      },
+      policyStatus: {
+        strictModeration: Boolean(settings?.strict_moderation),
+        autoStrictUserThreshold: Number(settings?.auto_strict_user_threshold ?? 1000),
+        maxActiveCapsulesPerUser: Number(settings?.max_active_capsules_per_user ?? 5),
+        totalUsers: (profiles ?? []).length,
+        effectiveAutoPublish:
+          !Boolean(settings?.strict_moderation) &&
+          (profiles ?? []).length < Number(settings?.auto_strict_user_threshold ?? 1000),
       },
       recentReports: (reports ?? []).map((r) => ({
         id: r.id,
@@ -235,6 +245,34 @@ Deno.serve(async (req) => {
       administrator_id: actor.id,
     });
     return jsonResponse({ profile: data });
+  }
+
+  if (body.action === "set_platform_settings") {
+    if (actor.role !== "admin") return jsonResponse({ error: "Admin role required" }, 403);
+    const strictModeration = Boolean(body.strictModeration);
+    const autoStrictUserThreshold = Math.max(
+      1,
+      Math.min(100000, Math.floor(Number(body.autoStrictUserThreshold ?? 1000)))
+    );
+    const { data, error } = await admin
+      .from("platform_settings")
+      .upsert({
+        id: 1,
+        strict_moderation: strictModeration,
+        auto_strict_user_threshold: autoStrictUserThreshold,
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+    if (error) return jsonResponse({ error: error.message }, 400);
+    await admin.from("audit_logs").insert({
+      actor_id: actor.id,
+      action: strictModeration ? "policy_strict_moderation_enabled" : "policy_early_launch_auto_publish_enabled",
+      entity_type: "platform_settings",
+      entity_id: "1",
+      metadata: { strictModeration, autoStrictUserThreshold },
+    });
+    return jsonResponse({ settings: data });
   }
 
   if (body.action === "set_user_role") {

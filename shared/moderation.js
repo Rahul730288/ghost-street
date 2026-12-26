@@ -73,6 +73,11 @@ export function runIntakeTextScreen(title = "", description = "", hint = "") {
     flags.push("Possible 12-digit identifier detected (review for PII)");
   }
 
+  // Flag high-severity harm, non-consensual threats, or exploitation terms for mandatory human triage
+  if (/(child porn|csam|kill myself|commit suicide|how to make a bomb|rape threat|kill you|bomb threat)/i.test(combined)) {
+    flags.push("High-risk safety keywords detected (mandatory moderator quarantine)");
+  }
+
   return {
     automatedFlags: flags,
     requiresCarefulReview: flags.length > 0,

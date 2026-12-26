@@ -515,6 +515,12 @@ function createInitialSeedData(nowIso) {
     auditLogs: [],
     grievances: [],
     weatherCache: {},
+    platformSettings: {
+      strictModeration: false,
+      autoStrictUserThreshold: 1000,
+      maxActiveCapsulesPerUser: 5,
+      updatedAt: nowIso,
+    },
   };
 }
 
@@ -563,6 +569,14 @@ export class LocalGhostStore {
     } else {
       const raw = await fs.readFile(this.dbPath, "utf8");
       this.data = JSON.parse(raw);
+      if (!this.data.platformSettings) {
+        this.data.platformSettings = {
+          strictModeration: false,
+          autoStrictUserThreshold: 1000,
+          maxActiveCapsulesPerUser: 5,
+          updatedAt: new Date().toISOString(),
+        };
+      }
     }
   }
 

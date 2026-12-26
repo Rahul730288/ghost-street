@@ -7,4 +7,6 @@ export function createGhostServer(options?: {
   weatherUserAgent?: string;
   adminBootstrapToken?: string;
   fetchImpl?: typeof fetch;
+  strictModerationDefault?: boolean;
+  autoStrictUserThreshold?: number;
 }): Promise<http.Server>;
