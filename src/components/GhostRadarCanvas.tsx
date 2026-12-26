@@ -8,6 +8,7 @@ interface GhostRadarCanvasProps {
   scanning: boolean;
   demoMode: boolean;
   statusLabel?: string;
+  userLabel?: string;
 }
 
 const RING_RADII = [42, 82, 122, 162];
@@ -25,6 +26,26 @@ function signalColor(state: RadarSignal["state"]) {
   }
 }
 
+function getSignalCoords(
+  sig: RadarSignal,
+  idx: number,
+  cx: number,
+  cy: number,
+  compassOffset: number
+) {
+  const relativeAngle = ((sig.coarseSector.angleDeg - compassOffset) * Math.PI) / 180;
+  const radiusPx =
+    sig.state === "discovery_range"
+      ? 24 + (idx % 3) * 5
+      : Math.max(46, Math.min(156, 165 - sig.signalStrength * 125));
+  return {
+    bx: cx + Math.sin(relativeAngle) * radiusPx,
+    by: cy - Math.cos(relativeAngle) * radiusPx,
+    radiusPx,
+    relativeAngle,
+  };
+}
+
 export function GhostRadarCanvas({
   signals,
   selectedId,
@@ -33,10 +54,19 @@ export function GhostRadarCanvas({
   scanning,
   demoMode,
   statusLabel,
+  userLabel = "YOU",
 }: GhostRadarCanvasProps) {
   const cx = 200;
   const cy = 200;
   const compassOffset = headingDegrees ?? 0;
+
+  const placedSignals = signals.map((sig, idx) => ({
+    sig,
+    ...getSignalCoords(sig, idx, cx, cy, compassOffset),
+  }));
+
+  const selectedEntry =
+    placedSignals.find((entry) => entry.sig.id === selectedId) || placedSignals[0] || null;
 
   return (
     <div className="relative mx-auto w-full max-w-[380px] aspect-square select-none">
@@ -56,6 +86,21 @@ export function GhostRadarCanvas({
             <stop offset="0%" stopColor="#16A357" stopOpacity="0.28" />
             <stop offset="100%" stopColor="#B4F0CB" stopOpacity="0" />
           </linearGradient>
+          <linearGradient id="vanrahFacingCone" x1="0%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stopColor="#16A357" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#16A357" stopOpacity="0" />
+          </linearGradient>
+          <marker
+            id="vanrahTargetArrow"
+            viewBox="0 0 10 10"
+            refX="7"
+            refY="5"
+            markerWidth="6"
+            markerHeight="6"
+            orient="auto-start-reverse"
+          >
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#16A357" />
+          </marker>
         </defs>
 
         <circle cx={cx} cy={cy} r={178} fill="url(#soorilRadarBg)" stroke="var(--border-strong)" strokeWidth="1.5" />
@@ -68,8 +113,8 @@ export function GhostRadarCanvas({
             r={r}
             fill="none"
             stroke={i === 0 ? "#149E63" : "var(--border-strong)"}
-            strokeOpacity={i === 0 ? 0.6 : 0.75}
-            strokeWidth={i === 0 ? 1.5 : 1}
+            strokeOpacity={i === 0 ? 0.65 : 0.75}
+            strokeWidth={i === 0 ? 1.75 : 1}
             strokeDasharray={i === 1 || i === 3 ? "4 4" : undefined}
           />
         ))}
@@ -95,6 +140,14 @@ export function GhostRadarCanvas({
             </text>
           ))}
         </g>
+
+        {/* Forward sight cone showing which way you are facing when compass is available */}
+        {headingDegrees !== null && (
+          <path
+            d={`M ${cx} ${cy} L ${cx - 42} ${cy - 92} A 100 100 0 0 1 ${cx + 42} ${cy - 92} Z`}
+            fill="url(#vanrahFacingCone)"
+          />
+        )}
 
         {scanning && (
           <g className="radar-sweep">
@@ -124,16 +177,26 @@ export function GhostRadarCanvas({
           250m
         </text>
 
-        {signals.map((sig, idx) => {
-          const relativeAngle = ((sig.coarseSector.angleDeg - compassOffset) * Math.PI) / 180;
-          const radiusPx =
-            sig.state === "discovery_range"
-              ? 24 + (idx % 3) * 5
-              : Math.max(46, Math.min(156, 165 - sig.signalStrength * 125));
-          const bx = cx + Math.sin(relativeAngle) * radiusPx;
-          const by = cy - Math.cos(relativeAngle) * radiusPx;
+        {/* Direct path line & arrow from YOU -> selected target vem */}
+        {selectedEntry && selectedEntry.radiusPx > 14 && (
+          <line
+            x1={cx + Math.sin(selectedEntry.relativeAngle) * 14}
+            y1={cy - Math.cos(selectedEntry.relativeAngle) * 14}
+            x2={cx + Math.sin(selectedEntry.relativeAngle) * Math.max(18, selectedEntry.radiusPx - 12)}
+            y2={cy - Math.cos(selectedEntry.relativeAngle) * Math.max(18, selectedEntry.radiusPx - 12)}
+            stroke="#16A357"
+            strokeWidth="2.2"
+            strokeDasharray="5 4"
+            strokeLinecap="round"
+            markerEnd="url(#vanrahTargetArrow)"
+          />
+        )}
+
+        {placedSignals.map(({ sig, bx, by }) => {
           const color = signalColor(sig.state);
-          const isSelected = selectedId === sig.id;
+          const isSelected = selectedEntry?.sig.id === sig.id;
+          const distText = typeof sig.approxMeters === "number" ? `${sig.approxMeters}m` : "";
+          const labelY = by > 52 ? by - 14 : by + 22;
 
           return (
             <g
@@ -151,11 +214,11 @@ export function GhostRadarCanvas({
               aria-label={`${sig.title} — ${sig.coarseSector.label}, ${sig.bandLabel}`}
               className="cursor-pointer focus:outline-none"
             >
-              {(sig.state === "discovery_range" || sig.state === "very_close") && (
+              {(sig.state === "discovery_range" || sig.state === "very_close" || isSelected) && (
                 <circle
                   cx={0}
                   cy={0}
-                  r={12}
+                  r={isSelected ? 15 : 12}
                   fill="none"
                   stroke={color}
                   strokeWidth="1.5"
@@ -163,15 +226,64 @@ export function GhostRadarCanvas({
                 />
               )}
               {isSelected && (
-                <circle cx={0} cy={0} r={14} fill="none" stroke="var(--ink-primary)" strokeWidth="1.5" strokeDasharray="3 2" />
+                <circle cx={0} cy={0} r={14} fill="none" stroke="var(--ink-primary)" strokeWidth="1.6" strokeDasharray="3 2" />
               )}
-              <circle cx={0} cy={0} r={sig.withinDiscoveryRange ? 7.5 : 6} fill={color} />
+              <circle cx={0} cy={0} r={isSelected ? 8 : sig.withinDiscoveryRange ? 7.5 : 5.5} fill={color} />
+
+              {distText && (
+                <g transform={`translate(0, ${labelY - by})`}>
+                  {isSelected && (
+                    <rect
+                      x={-26}
+                      y={-10}
+                      width={52}
+                      height={15}
+                      rx={7.5}
+                      fill="var(--bg-surface-solid)"
+                      stroke="#16A357"
+                      strokeWidth="1"
+                    />
+                  )}
+                  <text
+                    x={0}
+                    y={isSelected ? 1 : 0}
+                    textAnchor="middle"
+                    className={
+                      isSelected
+                        ? "fill-[var(--ink-primary)] font-bold text-[9.5px]"
+                        : "fill-[var(--ink-secondary)] font-semibold text-[8.5px]"
+                    }
+                  >
+                    {isSelected ? `${distText} ${sig.coarseSector.label}` : distText}
+                  </text>
+                </g>
+              )}
             </g>
           );
         })}
 
-        <circle cx={cx} cy={cy} r={6} fill="var(--ink-primary)" />
-        <circle cx={cx} cy={cy} r={10} fill="none" stroke="var(--ink-primary)" strokeOpacity="0.28" strokeWidth="1.2" />
+        {/* YOU (Current Position Marker at Center) */}
+        <g aria-label="Your current position">
+          <circle cx={cx} cy={cy} r={14} fill="#16A357" fillOpacity="0.16" />
+          <circle cx={cx} cy={cy} r={8.5} fill="var(--ink-primary)" stroke="#FFFFFF" strokeWidth="2" />
+          <circle cx={cx} cy={cy} r={2.8} fill="#6EE7A2" />
+          <rect
+            x={cx - 18}
+            y={cy + 12}
+            width={36}
+            height={15}
+            rx={7.5}
+            fill="var(--ink-primary)"
+          />
+          <text
+            x={cx}
+            y={cy + 22.5}
+            textAnchor="middle"
+            className="fill-[var(--bg-surface-solid)] font-extrabold text-[9px] tracking-wider"
+          >
+            {userLabel}
+          </text>
+        </g>
       </svg>
 
       <div className="pointer-events-none absolute bottom-1.5 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full sooril-glass px-3 py-1 text-[11px] font-semibold text-[var(--ink-primary)] whitespace-nowrap">

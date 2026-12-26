@@ -22,6 +22,26 @@ import type { WeatherStatus } from "@shared/unlock";
 
 const DEMO_ORIGIN = { lat: 12.9763, lon: 77.5929 };
 
+const SECTOR_FULL_NAMES: Record<string, string> = {
+  N: "North",
+  NE: "North-East",
+  E: "East",
+  SE: "South-East",
+  S: "South",
+  SW: "South-West",
+  W: "West",
+  NW: "North-West",
+};
+
+function getTurnCue(targetAngleDeg: number, headingDeg: number | null): string | null {
+  if (headingDeg === null) return null;
+  const diff = ((((targetAngleDeg - headingDeg) % 360) + 540) % 360) - 180;
+  if (Math.abs(diff) <= 25) return "Straight ahead";
+  if (diff > 25 && diff <= 135) return "Turn right";
+  if (diff < -25 && diff >= -135) return "Turn left";
+  return "Behind you";
+}
+
 export function RadarPage() {
   const {
     signals,
@@ -172,6 +192,16 @@ export function RadarPage() {
     }));
   }
 
+  function stepTowardSelected() {
+    if (!selectedSignal) {
+      nudgeDemo(0.00018, 0.00004);
+      return;
+    }
+    const rad = (selectedSignal.coarseSector.angleDeg * Math.PI) / 180;
+    const step = 0.00018; // ~20m step directly toward the selected vem
+    nudgeDemo(Math.cos(rad) * step, Math.sin(rad) * step);
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6 space-y-5">
       {/* Simple Top Bar: Demo vs Live GPS */}
@@ -243,8 +273,43 @@ export function RadarPage() {
               demoMode={demoMode}
               statusLabel={gpsStatus}
             />
+
+            {selectedSignal && (
+              <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[var(--ink-secondary)]">
+                    <strong className="text-[var(--ink-primary)]">YOU</strong> → reaching
+                  </span>
+                  <span className="font-bold text-[#16A357] tabular-nums">
+                    {selectedSignal.withinDiscoveryRange
+                      ? "Within 25m!"
+                      : `~${selectedSignal.approxMeters}m ${SECTOR_FULL_NAMES[selectedSignal.coarseSector.label] || selectedSignal.coarseSector.label}`}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-display font-bold text-[var(--ink-primary)] truncate">
+                    {selectedSignal.title}
+                  </span>
+                  {selectedSignal.withinDiscoveryRange ? (
+                    <Link to={`/discover/${selectedSignal.id}`} className="font-bold text-[#16A357] hover:underline shrink-0">
+                      Open &amp; Listen →
+                    </Link>
+                  ) : (
+                    (() => {
+                      const cue = getTurnCue(selectedSignal.coarseSector.angleDeg, heading);
+                      return (
+                        <span className="text-[11px] text-[var(--ink-secondary)] shrink-0">
+                          {cue ? `${cue} · ` : ""}Walk into 25m ring
+                        </span>
+                      );
+                    })()
+                  )}
+                </div>
+              </div>
+            )}
+
             <p className="text-center text-[11px] text-[var(--ink-secondary)]">
-              Walk into the inner 25m circle to unlock a voice. No exact coordinates are ever shown.
+              Center pin = <strong>YOU</strong> · Dashed arrow = direction to reach the selected vem.
             </p>
           </div>
 
@@ -271,7 +336,7 @@ export function RadarPage() {
                   <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0.00035, 0)}>N</Button>
                   <div />
                   <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0, -0.00035)}>W</Button>
-                  <Button type="button" size="sm" variant="acid" onClick={() => nudgeDemo(0.00011, 0.00004)}>Go</Button>
+                  <Button type="button" size="sm" variant="acid" title="Walk closer toward selected vem" onClick={stepTowardSelected}>Go</Button>
                   <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(0, 0.00035)}>E</Button>
                   <div />
                   <Button type="button" size="sm" variant="outline" onClick={() => nudgeDemo(-0.00035, 0)}>S</Button>

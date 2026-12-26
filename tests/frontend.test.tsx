@@ -135,6 +135,7 @@ describe("Vanrah UI, Liquid 3D Vem Sphere, Story Guide & Flows", () => {
       />
     );
     expect(screen.getByRole("img", { name: /Vanrah vem scanner/i })).toBeInTheDocument();
+    expect(screen.getByText("YOU")).toBeInTheDocument();
     expect(screen.getByText("Demo Mode")).toBeInTheDocument();
   });
 
@@ -144,6 +145,7 @@ describe("Vanrah UI, Liquid 3D Vem Sphere, Story Guide & Flows", () => {
       expect(screen.getByText(/Find Vems \(Demo\)/i)).toBeInTheDocument();
     });
     expect(screen.getByText("Demo Walk")).toBeInTheDocument();
+    expect(screen.getByText(/reaching/i)).toBeInTheDocument();
     expect(screen.getByLabelText("Mobile quick game dock")).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getAllByText("Demo Signal").length).toBeGreaterThanOrEqual(1);
